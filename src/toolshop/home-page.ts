@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { expectOkResponse, parsePrice } from './utils.js';
 import { ProductPage } from './product-page.js';
+import { Header } from './components/header.js';
 
 export type SortOption = 'Price (High - Low)' | 'Price (Low - High)';
 
@@ -11,10 +12,9 @@ export class HomePage {
   readonly searchResultCount: Locator;
   readonly categoryCheckbox: (categoryName: string) => Locator;
   readonly productNames: Locator;
-  // TODO: belongs to Header class, will be moved in cycle3
-  readonly cartQuantity: Locator;
   readonly productPrices: Locator;
   readonly sortDropdown: Locator;
+  readonly header: Header;
 
   constructor(private readonly page: Page) {
     this.searchInput = page.getByRole('textbox', { name: 'Search' });
@@ -23,9 +23,9 @@ export class HomePage {
     this.categoryCheckbox = (categoryName: string) =>
       page.getByRole('checkbox', { name: categoryName });
     this.productNames = page.getByTestId('product-name');
-    this.cartQuantity = page.getByTestId('cart-quantity');
     this.productPrices = page.getByTestId('product-price');
     this.sortDropdown = page.getByLabel('sort'); // the sort <select> has an accessible label "sort"
+    this.header = new Header(page);
   }
 
   async goto(): Promise<void> {

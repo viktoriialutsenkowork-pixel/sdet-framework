@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { expectOnlyProductsMatching } from '../../src/toolshop/helpers.js';
 import { HomePage, type SortOption } from '../../src/toolshop/home-page.js';
+import { expectOnlyProductsMatching } from '../../src/toolshop/assertions.js';
 
 type SortDirection = 'asc' | 'desc';
 type SortOptionCase = {
@@ -21,14 +21,14 @@ test.describe('Toolshop', () => {
   });
 
   //test is selected for smoke as it is quick and check main functionality, search of the products in application
-  test('shows matching products when searching by name', { tag: '@smoke' }, async ({ page }) => {
+  test('shows matching products when searching by name', { tag: '@smoke' }, async () => {
     const searchWord = 'pliers';
 
     await homePage.searchFor(searchWord);
-    await expectOnlyProductsMatching(page, searchWord);
+    await expectOnlyProductsMatching(homePage, searchWord);
   });
 
-  test('shows only hammers when the Hammer filter is applied', async ({ page }) => {
+  test('shows only hammers when the Hammer filter is applied', async () => {
     const categoryName = 'Hammer';
     await homePage.selectCategory(categoryName);
     await expect(homePage.categoryCheckbox(categoryName)).toBeChecked();
@@ -36,17 +36,17 @@ test.describe('Toolshop', () => {
     // Every product in the Hammer category has "hammer" in its name (any case,
     // sometimes inside a word like "Sledgehammer"), so a name check is meaningful.
     // The list must also be non-empty: "every" is true for an empty list.
-    await expectOnlyProductsMatching(page, categoryName);
+    await expectOnlyProductsMatching(homePage, categoryName);
   });
 
-  test('shows 1 in the cart icon after adding a product', async ({ page }) => {
+  test('shows 1 in the cart icon after adding a product', async () => {
     const searchWord = 'Bolt Cutters';
-    await expect(homePage.cartQuantity).toBeHidden();
+    await expect(homePage.header.cartQuantity).toBeHidden();
     await homePage.searchFor(searchWord);
 
     const productPage = await homePage.openProduct(searchWord);
     await productPage.addToCart();
-    await expect(homePage.cartQuantity).toHaveText('1');
+    await expect(productPage.header.cartQuantity).toHaveText('1');
   });
 
   for (const sortCase of SORT_OPTION_CASES) {
