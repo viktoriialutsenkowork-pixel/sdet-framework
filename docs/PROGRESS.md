@@ -5,35 +5,37 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 
 ## Overview
 
-| Day | Topic                                                     | Status  | Warm-up | Interview |
-| --- | --------------------------------------------------------- | ------- | ------- | --------- |
-| 1   | First Playwright tests                                    | ✅ Done | —       | 10/25     |
-| 2   | Debugging tools, locators on a real app, TypeScript types | ✅ Done | 21/25   | 17/30     |
-| 3   | Async JavaScript, network waits, ESLint                   | ✅ Done | 18/25   | 20/30     |
-| 4   | Playwright config, projects, modules, Prettier            | ✅ Done | 19/25   | 21/30     |
+| Day | Topic | Status | Warm-up | Interview |
+|---|---|---|---|---|
+| 1 | First Playwright tests | ✅ Done | — | 10/25 |
+| 2 | Debugging tools, locators on a real app, TypeScript types | ✅ Done | 21/25 | 17/30 |
+| 3 | Async JavaScript, network waits, ESLint | ✅ Done | 18/25 | 20/30 |
+| 4 | Playwright config, projects, modules, Prettier | ✅ Done | 19/25 | 21/30 |
+| 5 | Page Object Model, components, assertion placement | ✅ Done | 15/25 | 20/30 |
 
 ## Open weak spots
-
+- Day 4 config topics need repetition (warm-up 15/25): the config-vs-test rule, URL resolution, npm script quoting
+- Interview answers: back each answer with your own code or a number
+- Avoid absolutes ("always", "never") in design answers; say when the other option is fine
 - Interview answers: precise mechanisms ("the listener only sees later responses", "`Promise.all` only waits"), numbers as evidence
 - Senior questions: include "make it faster/better before cutting", enforcement, and trade-offs of each option
 - Changing conditions: check the result for every possible input (`!== undefined` vs `=== true`)
 - Verify commands where they really run (npm scripts use cmd.exe on Windows, not PowerShell)
-- Code comments: state _why_, and only facts you've checked
-- `as const` vs plain union: _when_ to use each
+- Code comments: state *why*, and only facts you've checked
+- `as const` vs plain union: *when* to use each
 - Debugging tools: remember all four (UI mode, `--debug`, `page.pause()`, trace viewer)
 
 ## Closed weak spots
-
 - Investigating output that contradicts a prediction (Day 4: predicted `--list` counts, checked the smoke script by running it)
 - `forEach` + `async`, missing `await` (Days 1–3)
 - `async` functions run synchronously until the first `await` (Day 3)
 - Array methods (`map`, `flatMap`, `filter`, `toSorted`) (Days 2–3)
 
 ## Process rules
-
 - Run `npm run lint`, `npm run typecheck`, `npm run format:check` and `npx playwright test` before every submission, and include the output
 - Check `--list` before running after any config change
 - Run npm scripts themselves to verify them, not just the command in PowerShell
+- Save outputs to `scratch/` with `Tee-Object`; Claude reads code and outputs directly from the project folder (save files first)
 - Break each new assertion on purpose once, to prove it can fail
 - No exercise scaffolding, skipped tests or `page.pause()` in committed code
 - Test names describe behavior, not exercise numbers
@@ -44,14 +46,12 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 ## Day 1 — First Playwright tests (16–17 Nov 2026)
 
 ### Done
-
 - Playwright + TypeScript setup, scripts (`test`, `test:ui`, `typecheck`)
 - `tests/todo.spec.ts`: add single todo, order of todos, delete, filters
 - 3 review rounds → approved
 - Interview drill
 
 ### Key learnings
-
 - Every action and assertion needs `await`
 - Locators are recipes, re-resolved on every use (no stale elements)
 - Locator priority: role → label → placeholder → text → test ID → CSS/XPath
@@ -64,19 +64,16 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Guard assertions before acting make setup failures easy to spot
 
 ### Error lessons
-
 - Missing `await`: the test ends while actions still run → "Test ended" / "page closed". The error doesn't point at the cause, and it can even pass by timing.
 - Wrong expected text: the assertion retried for 5 s, then failed with the locator, call log and an `error-context.md` page snapshot → a good, debuggable failure.
 
 ### Review findings
-
 - Tests without assertions, skipped tests left in the file, duplicated data
 - Four assertions instead of one array assertion, misleading test name, `!` assertion
 - Weak single-todo assertion, `toHaveClass` instead of user-visible state
 - `toBeChecked()` on a `<li>` instead of the checkbox; submitted without running tests
 
 ### Scores
-
 - Interview: 10/25 (waits 3 · locator vs handle 1 · getByRole 3 · forEach async 1 · senior 2)
 
 ---
@@ -84,7 +81,6 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 ## Day 2 — Debugging tools, locators on a real app, TypeScript types (17–22 Nov 2026)
 
 ### Done
-
 - Debugging tools: UI mode, trace viewer, Inspector, `page.pause()`
 - TodoMVC: clear completed test, data-driven filter tests, counter test, plain union `Filter` type
 - Toolshop: search, category filter, add to cart, data-driven price sorting
@@ -92,9 +88,8 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Deleted the generated `example.spec.ts`
 
 ### Key learnings
-
 - Never fix a failure before the trace explains it
-- Old-state trap: an assertion must not be able to pass against the page _before_ the action
+- Old-state trap: an assertion must not be able to pass against the page *before* the action
 - Read changing values inside `expect.poll`; a value read once goes stale
 - Shape polled values for the failure message: return the problems, expect `[]`
 - Click by what makes an element right (its name), not by position (`.first()`)
@@ -105,7 +100,6 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Prove stability with `--repeat-each`
 
 ### Debug reports
-
 - **Clear completed:** test bug, not app bug — the test expected the wrong item to be removed
 - **Cart test race 1:** clicked `.first()` before search results replaced the home page list → poll until only matching products are shown
 - **Cart test race 2:** product page URL reached before its content loaded → wait for the level-1 product heading
@@ -114,7 +108,6 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - **Rare search flake:** 1 in ~100 runs, not reproduced in 60 traced runs; suspected slow shared demo → traces now kept on failure (`retain-on-failure`)
 
 ### Review findings
-
 - Assertions that couldn't fail (`expect.poll` without `await` or matcher)
 - Old-state traps in several tests
 - Hard-coded data from today's demo state (result count)
@@ -122,7 +115,6 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Submissions without test output
 
 ### Scores
-
 - Warm-up: 21/25
 - Interview: 17/30 (CI investigation 4 · test ID vs role 3 · union types 3 · `as const` 2 · data-driven 3 · senior 2)
 
@@ -131,7 +123,6 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 ## Day 3 — Async JavaScript, network waits, ESLint (22–25 Nov 2026)
 
 ### Done
-
 - Cycle 1 (scratch experiments): event loop predictions, sequential vs parallel timing, errors in async code
 - Cycle 2: `searchFor` and `sortBy` wait for their API responses; `beforeEach` waits for the initial product load; `expectOkResponse` helper with a clear failure message
 - Cycle 3: ESLint with typescript-eslint (typed) and eslint-plugin-playwright; `lint` script; VS Code extension
@@ -139,7 +130,6 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - App bug found and reported (overlapping product requests)
 
 ### Key learnings
-
 - Order of execution: synchronous code → microtasks (promise callbacks, code after `await`) → macrotasks (timers)
 - An `async` function **starts immediately and runs synchronously until its first `await`**
 - Without `await` you get the **promise**, not its value; a `try/catch` without `await` catches nothing
@@ -155,13 +145,11 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Type checker, linter, tests and review each catch different bugs; tools don't know what you meant
 
 ### Debug reports
-
 - **Sort flake (1/150):** trace showed the initial `/products` response (352 ms) arriving 11 ms after the sort response and overwriting the sorted list. Same race explains Day 2's rare search flake. Fix: wait for the initial load in `beforeEach`; `sortBy` waits for its own response
 - **Firefox timeouts (4/150, same 30 s window):** API responded in 50–80 ms, but page creation took 3–14 s and the app's JS 11–16 s → machine overloaded by 11 workers. Fix: 4 workers → 150/150 green, only ~20 s slower
 - **Exercise 2.2:** listener moved after the click still passed, because the demo's 200–300 ms responses hid the race. It would fail in a faster environment
 
 ### Bug report (app)
-
 - **Title:** Product list shows unsorted results when sorting while the page is still loading
 - **Steps:** throttle network ("Slow 4G"), open home page, select "Price (High - Low)" before products appear
 - **Expected:** sorted by price high to low · **Actual:** default unsorted list
@@ -169,14 +157,12 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - **Impact:** wrong results on slow connections; also affects search · **Frequency:** ~1/150 automated runs; reliable with throttling
 
 ### Lint decisions
-
 - `no-unsafe-member-access` on `postDataJSON()?.sort` → kept the rule; check the raw body for `"sort"` instead
 - `expect-expect` → `assertFunctionPatterns: ['^assert.*', '^verify.*', '^expect.*']`, raised to error
 - `no-wait-for-timeout`, `no-page-pause` → raised from warning to error
 - `no-conditional-in-test` doesn't look inside nested functions (poll callback)
 
 ### Review findings
-
 - `await` inside the `Promise.all` array made it sequential
 - `return new Error(...).message` instead of `throw`; then `throw new Error(...).message` (a string)
 - Status check inside the `waitForResponse` predicate
@@ -184,12 +170,10 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Reporting output that contradicted predictions or labels without investigating
 
 ### Warm-up corrections
-
 - Four debugging tools: UI mode, `--debug` / Inspector, `page.pause()`, trace viewer
 - `sort()` without a compare function compares as strings, even for numbers → `sort((a, b) => a - b)`; the non-mutating version is `toSorted()`
 
 ### Scores
-
 - Warm-up: 18/25 (debug tools 2 · old-state trap 3 · read inside poll 5 · `.first()` after search 4 · sort 2)
 - Interview: 20/30 (await 3 · all vs allSettled 4 · waitForResponse order 3 · network vs UI 3 · linter vs types 4 · senior 3)
 
@@ -198,8 +182,7 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 ## Day 4 — Playwright config, projects, modules, Prettier (25–28 Nov 2026)
 
 ### Done
-
-- Annotated `playwright.config.ts` with _why_ comments (workers, retries, trace)
+- Annotated `playwright.config.ts` with *why* comments (workers, retries, trace)
 - `actionTimeout: 10_000`, `navigationTimeout: 15_000`
 - Tests moved into per-app folders (`tests/todo/`, `tests/toolshop/`) with `git mv`
 - Six explicit projects (app × browser), URLs in constants (`TODO_URL`, `TOOLSHOP_URL`); `baseURL` and `testIdAttribute` moved out of test files
@@ -210,13 +193,12 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - `PROGRESS.md` moved into `docs/`
 
 ### Key learnings
-
-- Rule: if it changes between environments, machines or apps → config; _what to check_ → test
+- Rule: if it changes between environments, machines or apps → config; *what to check* → test
 - Config levels: runner options (top level) vs browser options (`use`); specific beats general: top-level `use` → project `use` → `test.use()` → single call
 - Four timeouts: test (30 s), expect (5 s per assertion), action and navigation (no limit by default → wait until the test timeout). An action timeout makes failures early and specific
 - Navigation timeout covers `goto`, `reload`, `goBack`, `goForward`, `waitForURL`; a click that navigates is an action
 - `timeout` is not a `test.use` option; per file use `test.describe.configure({ timeout })`, per test `test.setTimeout()`
-- Retries: on in CI (reported as _flaky_, traces kept), off locally (see every failure)
+- Retries: on in CI (reported as *flaky*, traces kept), off locally (see every failure)
 - Trace already contains screenshots; separate screenshots/video add little when traces are on
 - URL resolution: `'/'` = site root; `''` = the base itself; `baseURL` for apps under a path needs a trailing slash
 - Projects: browsers, apps, environments, devices, setup projects. Every file runs once per project that includes it
@@ -227,7 +209,6 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Multiple errors from one failure: find the cause (wrong locator in the click), the rest are consequences (the un-awaited response listener)
 
 ### Review findings
-
 - `fullyParallel` comment described the opposite behavior
 - Comment claimed "memory at 100%" without evidence
 - `goto('/')` with a path-based `baseURL` opened the site root (404)
@@ -236,6 +217,46 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Bonus answer reasoned from environment instability instead of browser-specific bugs
 
 ### Scores
-
 - Warm-up: 19/25 (await without caller 3 · Promise.all with await 4 · status in predicate 3 · many timeouts at once 4 · linter vs neither 5)
 - Interview: 21/30 (config vs test 3 · timeouts 4 · projects 3 · retries 4 · modules 4 · senior 3)
+
+---
+
+## Day 5 — Page Object Model, components, assertion placement (28–29 Nov 2026)
+
+### Done
+- `src/todo/todo-page.ts`: `TodoPage` (locators as readonly fields incl. parameterized arrow-function fields; actions as methods)
+- `src/toolshop/home-page.ts` and `product-page.ts`: `HomePage` (`goto`, `searchFor`, `selectCategory`, `sortBy`, `openProduct`, `getProductPrices`) and `ProductPage` (`addToCart`, `waitUntilLoaded`)
+- `src/toolshop/components/header.ts`: `Header` component, composed into both pages; finds its own root (`new Header(page)`)
+- `src/toolshop/utils.ts`: `expectOkResponse`, `parsePrice`; `src/toolshop/assertions.ts`: `expectOnlyProductsMatching` (takes `HomePage`); `helpers.ts` removed
+- Tests contain no locators, waits or response handling; 39/39 green, Toolshop 50/50 with `--repeat-each=10`
+- Workflow: Claude reads code and `scratch/` outputs directly from the project folder
+
+### Key learnings
+- TypeScript classes vs Java: public by default; always `this.`; `readonly`; `private` is compile-time only (`#field` is runtime-private); parameter properties (`constructor(private readonly page: Page)`)
+- Assign locators in the constructor body (field initializers can't use parameter properties reliably)
+- Losing `this`: a method taken out of its object (`const add = obj.addTodos`) runs with `this` undefined; arrow-function fields keep `this`; `@typescript-eslint/unbound-method` warns about it
+- Structural typing: any object with the right shape fits an interface; `implements` gives earlier errors and documents intent; easy fakes
+- Convention (documented at the top of each class): locators, fixed and parameterized, are readonly fields; actions are methods. Consistency matters more than which convention
+- Method names state user intent (`searchFor`, `openProduct`), not clicks; a method name is a promise to every caller (`completeTodo` uses `check()`, not `click()`)
+- Parameterized locators take domain values (titles, names), not internal locators
+- Page objects own readiness waits (initial load, search response, `waitUntilLoaded`), so tests can't forget them; constructors never navigate
+- Readiness wait ("can I continue?") vs verification ("does the app behave correctly?"): waits live in page objects; verifications in tests, complex/reused ones in an assertions module
+- Returning the next page object (Style A): the method can wait for the new page; costs coupling, so each page owns its own readiness check
+- Query methods (`getProductPrices`) live in page objects; the test calls them inside `expect.poll`; data parsing stays a plain function
+- Components: scoped to a root locator; composition over deep inheritance; a component that exists once per page can find its own root
+- Chaining searches inside **all** matches of the parent; strictness applies only to the final element, so an ambiguous root can hide
+- Spec files never export anything
+
+### Review findings
+- `openFirstProduct` clicked `.first()` regardless of name (hidden precondition) → `openProduct(name)` clicks by name
+- `HomePage` knew `ProductPage`'s URL and heading → `ProductPage.waitUntilLoaded`
+- `completeTodo` used `click()` (toggles) → `check()`
+- `deleteTodoButton(rowLocator)` took an internal locator → takes the title
+- Header root `getByRole('navigation')` matched several elements → filtered by the Home link
+- Same header root repeated in every page → `Header` finds its own root
+- Outputs in `scratch/` were from an earlier run; submissions missing outputs
+
+### Scores
+- Warm-up: 15/25 (config rule 2 · URL resolution 3 · npm quoting 3 · grep vs project 4 · moved helpers check 3)
+- Interview: 20/30 (POM pros/cons 3 · assertions 4 · components 4 · return next page 3 · composition 3 · senior 3)
