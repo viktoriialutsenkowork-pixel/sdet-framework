@@ -14,6 +14,10 @@ export const test = base.extend<ToolshopFixtures>({
     await homePage.goto();
     await use(homePage);
   },
+  // consoleErrors: collects every browser console error during a test, with its source URL,
+// and attaches them to the test report. Report-only (does not fail the test): the app logs
+// expected 401s for guests (/users/me); switch to failing with an allow-list once the baseline is known.
+// AUTOMATIC: runs for every Toolshop test, even though no test asks for it.
   consoleErrors: [
     async ({ page }, use, testInfo) => {
       // testInfo: the third parameter, describes the running test
