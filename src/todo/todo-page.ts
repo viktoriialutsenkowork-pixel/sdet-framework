@@ -29,7 +29,7 @@ export class TodoPage {
     await this.page.goto('');
   }
 
-  async addTodos(items: string[]): Promise<void> {
+  async addTodos(items: readonly string[]): Promise<void> {
     for (const item of items) {
       await this.newTodoInput.fill(item);
       await this.newTodoInput.press('Enter');

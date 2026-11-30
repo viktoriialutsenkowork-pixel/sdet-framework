@@ -1,14 +1,11 @@
 import { test, expect } from '../../src/todo/fixtures.js';
+import { ITEM1, ITEM2, ITEM3, TODO_ITEMS } from '../../src/todo/test-data.js';
 import type { Filter } from '../../src/todo/todo-page.js';
-const ITEM1 = 'Item 1';
-const ITEM2 = 'Item 2';
-const ITEM3 = 'Item 3';
-const TODO_ITEMS = [ITEM1, ITEM2, ITEM3];
 
 type FilterCase = {
   startFilter: Filter;
   checkedFilter: Filter;
-  expected: string[];
+  expected: readonly string[];
 };
 const FILTER_CASES: FilterCase[] = [
   { startFilter: 'Active', checkedFilter: 'All', expected: TODO_ITEMS },
@@ -28,16 +25,15 @@ test.describe('Todo app', () => {
     await expect(todoPage.todoTitles).toHaveText(TODO_ITEMS);
   });
 
-  test('removes a deleted todo from the list', async ({ todoPage }) => {
-    await todoPage.addTodos(TODO_ITEMS.slice(0, 2));
-    await expect(todoPage.todoTitles).toHaveText(TODO_ITEMS.slice(0, 2));
-
+  // three items: also checks the remaining todos stay in order.
+  test('removes a deleted todo from the list', async ({ todoPageWithItems: todoPage }) => {
     await todoPage.deleteTodo(ITEM1);
-    await expect(todoPage.todoTitles).toHaveText([ITEM2]);
+    await expect(todoPage.todoTitles).toHaveText([ITEM2, ITEM3]);
   });
 
-  test('updates the items left counter when a todo is completed', async ({ todoPage }) => {
-    await todoPage.addTodos(TODO_ITEMS);
+  test('updates the items left counter when a todo is completed', async ({
+    todoPageWithItems: todoPage,
+  }) => {
     await expect(todoPage.itemsLeftCounter).toHaveText('3 items left');
 
     await todoPage.completeTodo(ITEM2);
@@ -45,10 +41,9 @@ test.describe('Todo app', () => {
   });
 
   for (const filterCase of FILTER_CASES) {
-    test(`'${filterCase.checkedFilter}' filter shows the matching todos`, async ({ todoPage }) => {
-      await todoPage.addTodos(TODO_ITEMS);
-      await expect(todoPage.todoTitles).toHaveText(TODO_ITEMS);
-
+    test(`'${filterCase.checkedFilter}' filter shows the matching todos`, async ({
+      todoPageWithItems: todoPage,
+    }) => {
       await todoPage.completeTodo(ITEM2);
       await expect(todoPage.todoCheckbox(ITEM2)).toBeChecked();
 
@@ -58,10 +53,7 @@ test.describe('Todo app', () => {
     });
   }
 
-  test('clears completed todos', async ({ todoPage }) => {
-    await todoPage.addTodos(TODO_ITEMS);
-    await expect(todoPage.todoTitles).toHaveText(TODO_ITEMS);
-
+  test('clears completed todos', async ({ todoPageWithItems: todoPage }) => {
     await todoPage.completeTodo(ITEM1);
     await todoPage.clearCompleted();
     await expect(todoPage.todoTitles).toHaveText([ITEM2, ITEM3]);
