@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { TodoPage, type Filter } from '../../src/todo/todo-page.js';
+import { test, expect } from '../../src/todo/fixtures.js';
+import type { Filter } from '../../src/todo/todo-page.js';
 const ITEM1 = 'Item 1';
 const ITEM2 = 'Item 2';
 const ITEM3 = 'Item 3';
@@ -17,25 +17,18 @@ const FILTER_CASES: FilterCase[] = [
 ];
 
 test.describe('Todo app', () => {
-  let todoPage: TodoPage;
-
-  test.beforeEach('open application', async ({ page }) => {
-    todoPage = new TodoPage(page);
-    await todoPage.goto();
-  });
-
   //this test was selected for smoke as it is quick check that main functionality of application as additing todo to list works.
-  test('adds a single todo', { tag: '@smoke' }, async () => {
+  test('adds a single todo', { tag: '@smoke' }, async ({ todoPage }) => {
     await todoPage.addTodos([ITEM1]);
     await expect(todoPage.todoTitles).toHaveText([ITEM1]);
   });
 
-  test('shows todos in order they were added', async () => {
+  test('shows todos in order they were added', async ({ todoPage }) => {
     await todoPage.addTodos(TODO_ITEMS);
     await expect(todoPage.todoTitles).toHaveText(TODO_ITEMS);
   });
 
-  test('removes a deleted todo from the list', async () => {
+  test('removes a deleted todo from the list', async ({ todoPage }) => {
     await todoPage.addTodos(TODO_ITEMS.slice(0, 2));
     await expect(todoPage.todoTitles).toHaveText(TODO_ITEMS.slice(0, 2));
 
@@ -43,7 +36,7 @@ test.describe('Todo app', () => {
     await expect(todoPage.todoTitles).toHaveText([ITEM2]);
   });
 
-  test('updates the items left counter when a todo is completed', async () => {
+  test('updates the items left counter when a todo is completed', async ({ todoPage }) => {
     await todoPage.addTodos(TODO_ITEMS);
     await expect(todoPage.itemsLeftCounter).toHaveText('3 items left');
 
@@ -52,7 +45,7 @@ test.describe('Todo app', () => {
   });
 
   for (const filterCase of FILTER_CASES) {
-    test(`'${filterCase.checkedFilter}' filter shows the matching todos`, async () => {
+    test(`'${filterCase.checkedFilter}' filter shows the matching todos`, async ({ todoPage }) => {
       await todoPage.addTodos(TODO_ITEMS);
       await expect(todoPage.todoTitles).toHaveText(TODO_ITEMS);
 
@@ -65,7 +58,7 @@ test.describe('Todo app', () => {
     });
   }
 
-  test('clears completed todos', async () => {
+  test('clears completed todos', async ({ todoPage }) => {
     await todoPage.addTodos(TODO_ITEMS);
     await expect(todoPage.todoTitles).toHaveText(TODO_ITEMS);
 
