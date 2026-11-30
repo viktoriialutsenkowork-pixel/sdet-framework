@@ -3,6 +3,7 @@ import { HomePage } from './home-page.js';
 
 type ToolshopFixtures = {
   homePage: HomePage;
+  consoleErrors: string[];
 };
 
 export const test = base.extend<ToolshopFixtures>({
@@ -13,6 +14,30 @@ export const test = base.extend<ToolshopFixtures>({
     await homePage.goto();
     await use(homePage);
   },
+  consoleErrors: [
+    async ({ page }, use, testInfo) => {
+      // testInfo: the third parameter, describes the running test
+      const errors: string[] = [];
+
+      page.on('console', (message) => {
+        if (message.type() === 'error') {
+          // message.location().url: the URL the message came from (e.g. the failed /users/me request)
+          errors.push(`${message.text()} (at ${message.location().url})`);
+        }
+      });
+
+      await use(errors);
+
+      // Teardown: attach the collected errors to the report, if there are any.
+      if (errors.length > 0) {
+        await testInfo.attach('browser console errors', {
+          body: errors.join('\n'), // one error per line
+          contentType: 'text/plain',
+        });
+      }
+    },
+    { auto: true },
+  ],
 });
 
 export { expect } from '@playwright/test';
