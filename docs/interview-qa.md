@@ -750,6 +750,51 @@ for (const item of items) {
 
 ---
 
+## Day 7 — Mock interview (Week 1)
+
+Asked as a real interview: one question at a time, with follow-ups. Use these to practice **speaking** answers aloud.
+
+### M1. Walk me through the framework you built most recently. How is it structured, and why?
+**Feedback:** good layers (pages → sections → components, actions layer, API preconditions, smoke/regression by area). Open with a one-sentence summary, then layers, then why; add numbers (tests, run time, stability). Be ready to defend custom element wrappers ("what do they add over `getByRole`?").
+
+**Strong opening:**
+> "A Playwright/TypeScript framework for a content-management SaaS: page objects split into reusable components, an actions layer for each page, and test data created through the API with fixture teardown. About N tests, smoke under X minutes. Here's why each layer exists…"
+
+### M2. Follow-up: you kept assertions in action classes. Was that right? What would you do today?
+**Feedback:** strong — pragmatic, honest, with a cheap migration path (naming convention). Add: readiness checks belong in actions; the real risk is **hidden verifications** inside actions.
+
+### M3. Tell me about a flaky test you investigated.
+**Feedback:** good story; tell it as **situation → evidence → cause → fix → result**.
+> "Typing into the editor failed in CI about one run in ten. The trace showed we typed while the editor was still initializing. Cause: the editor accepted input before its data had loaded. Fix: the open-editor action waits for the specific initialization responses. Result: 0 failures in 20 repeated runs, and it stayed off the flaky list."
+
+### M4. Follow-up: how did you implement the wait, and why does the order matter?
+**My answer (5/5):** `waitForResponse` placed before the click, because listeners only track after they're initiated.
+
+### M5. Follow-up: are 3–4 green runs enough for a 1-in-10 flake?
+**Feedback:** good: repeated runs of that test in the PR, daily reports, Jira tickets for flaky tests. Add the metric: flaky rate before vs after over two weeks.
+
+### M6. How do parallel tests avoid each other's data, and what happens to it afterwards?
+**Feedback:** good: test-specific data from fixtures, deleted in teardown.
+
+### M7. Follow-up: what if cleanup doesn't run (cancelled job, crash, failed delete)?
+**Feedback:** nightly cleanup of a dedicated automation environment is a valid answer. On shared environments, add unique naming or tagging so cleanup only deletes automation data.
+
+### M8. You join a team with 600 UI tests, 45 minutes, ~8% failing runs nobody investigates. Your first 90 days?
+**My answer:** quarantine long-broken tests to get a clean signal (with tasks to bring them back), daily triage, ensure smoke coverage of critical areas, then an audit and optimization (API preconditions, test necessity).
+
+**What makes it senior:**
+> **Days 1–30:** talk to developers about why they distrust the suite; measure a baseline (flaky rate, duration, top 10 failing tests); classify failures with traces (environment / test / app); quarantine with an owner and a deadline; daily triage.
+> **Days 30–60:** speed and coverage: API setup instead of UI, sharding, a risk-based merge suite under 10 minutes.
+> **Days 60–90:** prevention: required checks, lint rules, review standards, flaky-rate tracking.
+> **Success:** under 1% flaky, developers stop re-running, a fast merge suite.
+
+### Questions to ask the interviewer (prepare 2–3)
+- How do developers and QA share ownership of automated tests?
+- What's your current flaky rate, and how do you track it?
+- What would success in this role look like after six months?
+
+---
+
 ## Interview tips
 
 ### Learned on Day 1
@@ -781,3 +826,10 @@ for (const item of items) {
 ### Learned on Day 6
 - **Get definitions exactly right.** "Fixtures run only for tests that ask for them" vs "before each test" is the difference an interviewer notices.
 - **In "two camps" questions, answer both camps**, then propose the middle path with a rollout plan.
+
+### Learned on Day 7 (mock interview)
+- **Stories:** situation → evidence → cause → fix → result. Name the evidence (a trace, a metric), not just the fix.
+- **Open with one summary sentence**, then details.
+- **Plans over time:** 30/60/90 days, with success criteria.
+- **People:** say who you'd talk to and how you'd communicate progress.
+- **Ask good questions at the end**; they show seniority too.

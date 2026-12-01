@@ -13,8 +13,10 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 | 4 | Playwright config, projects, modules, Prettier | ✅ Done | 19/25 | 21/30 |
 | 5 | Page Object Model, components, assertion placement | ✅ Done | 15/25 | 20/30 |
 | 6 | Custom fixtures: test, worker, option, automatic | ✅ Done | 21/25 | 21/30 |
+| 7 | Week 1 recap, refactor, mock interview, retrospective | ✅ Done | quiz 42/50 | mock interview (feedback below) |
 
 ## Open weak spots
+- Interview stories: tell them as situation → evidence → cause → fix → result, with numbers and stakeholders
 - TypeScript fundamentals: callbacks, closures, function types, generics → separate TypeScript tutor chat (45–60 min/day)
 - Precise definitions in interviews ("fixtures run only for tests that ask for them", "worker fixtures share their value, not the browser")
 - Interview answers: back each answer with your own code or a number
@@ -27,6 +29,7 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Debugging tools: remember all four (UI mode, `--debug`, `page.pause()`, trace viewer)
 
 ## Closed weak spots
+- `waitForResponse` order: "the listener only sees responses after it starts" (explained correctly in the Day 7 mock interview)
 - Day 4 config topics: URL resolution and the config-vs-test rule (Day 6 warm-up)
 - `as const`: real use case found (shared read-only test data, Day 6)
 - Investigating output that contradicts a prediction (Day 4: predicted `--list` counts, checked the smoke script by running it)
@@ -41,6 +44,8 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Save outputs to `scratch/` with `Tee-Object`; Claude reads code and outputs directly from the project folder (save files first)
 - One small task at a time; review, then ask before the next one
 - New, complex TypeScript: read (annotated example) → complete (skeleton with TODOs) → write (later drill)
+- Weekly rebuild drill on light days: rebuild one piece from memory in an empty scratch project, then compare
+- After the 28 days: capstone, rebuild the whole framework from scratch with only `docs/` as help
 - Break each new assertion on purpose once, to prove it can fail
 - No exercise scaffolding, skipped tests or `page.pause()` in committed code
 - Test names describe behavior, not exercise numbers
@@ -308,3 +313,31 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 ### Scores
 - Warm-up: 21/25 (readiness vs verification 5 · next page object 4 · `this` 3 · config rule 4 · URL resolution 5)
 - Interview: 21/30 (fixtures vs beforeEach 3 · use/teardown 4 · test vs worker 3 · options 4 · automatic 4 · senior 3)
+
+---
+
+## Day 7 — Week 1 recap, refactor, mock interview (1 Dec 2026)
+
+### Done
+- Mixed review quiz (Days 1–6): 42/50
+- Refactor A: `expectPricesSorted(homePage, direction)` moved to `assertions.ts`; all Toolshop tests are free of logic
+- Mock interview (8 questions, with follow-ups) and Week 1 retrospective
+
+### Quiz notes
+- `waitForResponse` order answered as "the click is too fast" for the third time → mechanism: the listener only sees responses after it starts; speed only decides whether the bug shows
+- Use real examples (`includes('"sort"') !== undefined`), and say *why* read-only shared data matters
+
+### Mock interview feedback
+- **Framework walkthrough:** good layers; open with a one-sentence summary, then layers, then why; add numbers; be ready to defend custom element wrappers
+- **Assertions in action classes:** strong, pragmatic trade-off with a migration path; add readiness vs hidden verification
+- **Flaky editor story:** good, but tell it as situation → evidence → cause → fix → result; name the evidence (trace) and the one cause
+- **Listener order:** 5/5, exact mechanism under pressure
+- **Proving the fix:** repeated runs, daily reports, Jira; add before/after flaky rate
+- **Test data:** test-scoped data with teardown, nightly cleanup on a dedicated environment; on shared envs add unique naming/tagging
+- **90-day plan:** good instincts (quarantine, triage, smoke coverage, audit); add: talk to developers first, baseline metrics, classify failures, quarantine with owner and deadline, 30/60/90 timeline, success criteria
+- **Top 3 to practice:** story structure, numbers, stakeholders. Prepare 2–3 questions for the interviewer
+
+### Retrospective
+- Went well: a small but powerful framework already built
+- Hard: complex TypeScript code
+- Change: risk of forgetting → weekly rebuild drills, mixed warm-ups, and a final rebuild-from-scratch capstone
