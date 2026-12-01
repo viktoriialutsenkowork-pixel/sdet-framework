@@ -1,8 +1,11 @@
 import { test, expect } from '../../src/toolshop/fixtures.js';
 import type { SortOption } from '../../src/toolshop/home-page.js';
-import { expectOnlyProductsMatching } from '../../src/toolshop/assertions.js';
+import {
+  expectOnlyProductsMatching,
+  expectPricesSorted,
+  type SortDirection,
+} from '../../src/toolshop/assertions.js';
 
-type SortDirection = 'asc' | 'desc';
 type SortOptionCase = {
   sortOption: SortOption;
   direction: SortDirection;
@@ -51,21 +54,7 @@ test.describe('Toolshop', () => {
       await homePage.sortBy(sortCase.sortOption);
       // The default product order is not sorted by price, so this can only pass
       // after sorting has been applied.
-      await expect
-        .poll(async () => {
-          const prices = await homePage.getProductPrices();
-          return {
-            hasPrices: prices.length > 0,
-            invalidPrices: prices.filter((price) => Number.isNaN(price)),
-            outOfOrderPrices: prices.flatMap((price, i) => {
-              if (i === 0) return [];
-              const prev = prices[i - 1]!;
-              const inOrder = sortCase.direction === 'asc' ? prev <= price : prev >= price;
-              return inOrder ? [] : [`${prev} -> ${price}`];
-            }),
-          };
-        })
-        .toEqual({ hasPrices: true, invalidPrices: [], outOfOrderPrices: [] });
+      await expectPricesSorted(homePage, sortCase.direction);
     });
   }
 });
