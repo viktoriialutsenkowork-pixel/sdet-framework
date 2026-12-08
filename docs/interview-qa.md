@@ -795,6 +795,102 @@ Asked as a real interview: one question at a time, with follow-ups. Use these to
 
 ---
 
+## Day 8 — Test design, risk-based selection, API basics
+
+### Warm-up (questions on Days 2–6) — 21/25
+
+#### Q52. What does `await use(value)` do inside a fixture, and when does the code after it run?
+**My answer (score 4/5):** setup → `use` hands the value to the test and waits → teardown after the test.
+
+**Addition:** teardown runs **even when the test fails**, which is why fixtures are the right place for cleanup.
+
+---
+
+#### Q53. A worker-scoped fixture holds one test user, and several tests add products to that user's cart. What goes wrong?
+**My answer (score 4/5):** tests share the cart and see each other's products; fix with a shared user and a cart emptied before each test.
+
+**Addition:** name the symptom: an **order-dependent flake**. Results depend on which tests ran before in the same worker.
+
+---
+
+#### Q54. Your `HomePage.searchFor()` contains an `expect` on the result label. Why is that allowed in a page object?
+**My answer (score 5/5):** the label shows the search finished, so it's a readiness wait, not a verification.
+
+---
+
+#### Q55. In one sentence: why must `waitForResponse` be started before the action?
+**My answer (score 5/5):** the listener only sees responses that arrive after it starts.
+
+---
+
+#### Q56. What is the "old-state trap"? Give one example from your Toolshop tests.
+**My answer (score 3/5):** described acting before the page is ready, which is a **race condition**, a different problem.
+
+**Model answer:**
+> The old-state trap is an **assertion that can already pass before the action happened**, so it proves nothing about the action. Example: after filtering by Hammer, asserting "products are shown" passes on the home page too. A race condition is an **action** that happens too early (clicking `.first()` before results re-render). A race makes tests flaky; an old-state trap makes them useless, silently, which is worse.
+
+---
+
+### Interview drill — 19/25
+
+#### Q57. Our UI suite has 300 tests and takes 40 minutes. What would you do?
+**My answer (score 3.5/5):** audit for duplicates, move logic checks to the API, keep wiring checks in the UI.
+
+**What was missing:** measure first, API setup instead of UI setup, parallelization/sharding, a concrete example.
+
+**Model answer:**
+> First I'd measure: the slowest and flakiest tests, and which ones check the same thing. Then I'd push logic down. For example, in my Toolshop plan, cart-total calculations are API tests, and the UI keeps one test proving the total is displayed. Next, I'd move setup out of the UI: logging in and filling the cart through the API saves seconds per test. Finally, I'd run in parallel and shard in CI. The goal isn't a number of tests; it's fast feedback with the same risk coverage.
+
+---
+
+#### Q58. A new feature, checkout, and limited time. How do you decide what to automate first?
+**My answer (score 4/5):** risk table with impact and likelihood; P1/P2 first; decide per risk what goes to the backend and what to the UI.
+
+**What was missing:** an example, what you deliberately won't do, a first happy-path smoke test.
+
+**Model answer:**
+> I'd start with a short risk session: what could go wrong, with likelihood and impact. On checkout, for example, "payment reported successful when it wasn't" is P1 because it's high impact and nobody notices it. P1 risks get automated first, at the lowest level that catches them, with one UI test per flow for the wiring. P3 risks, like finding an invoice, get only smoke coverage. And I'd write down what's out of scope so the team agrees on it.
+
+---
+
+#### Q59. How would you test that an order isn't created twice?
+**My answer (score 4.5/5):** simulate double click, reload and simultaneous API requests; after each, check via the API that only one order exists; plus a normal UI flow checking the invoice.
+
+**Model answer:**
+> I'd cover how duplicates actually happen: a double click, a reload, a retry after a timeout. At the API level, I'd send two identical requests **in parallel** with `Promise.all` and assert that exactly one order exists. That tests **idempotency**. In the UI, I'd double-click Confirm and reload, then verify through the API, by order ID, that there's still only one order. The UI shows what the user sees; the API tells the truth.
+
+---
+
+#### Q60. How do you test something you don't control, like a payment provider?
+**My answer (score 3/5):** mock with `page.route()`, or ask developers for a system that works as the payment provider.
+
+**What was missing:** the limit of `page.route()` (browser requests only), what to simulate, the drift trade-off, and confident wording.
+
+**Model answer:**
+> I don't test a real provider's failures; I simulate them. In the browser I use `page.route()` to return a 500, a timeout, or a slow response just under and just over the timeout limit, and check the user sees a clear message and no order is created. For the backend's call to the provider, I'd ask developers for a stub provider in the test environment. That's testability, and I raise it early. Because mocks can drift from reality, I'd also keep a few happy-path tests against the provider's sandbox.
+
+---
+
+#### Q61. What's the difference between 401 and 403?
+**My answer (score 4/5):** 401 = incorrect login; 403 = logged in, but not allowed.
+
+**Model answer:** 401: **not authenticated**, we don't know who you are (wrong password, or a missing, invalid or expired token). 403: **authenticated, but not authorized** for this resource (e.g. a customer calling an admin endpoint).
+
+---
+
+### Senior discussion points (from the exercises)
+
+#### Q62. Is a UI test that compares the shown total with the API's value a UI test or an API test?
+> A UI test. A test's level is set by **what it tests**, not by the tools it uses. The API is the **oracle**: where the expected value comes from. Choosing the oracle is a trade-off: the live API value always matches current prices but won't catch a wrong calculation (the API tests' job); a value computed from known test data is independent but needs stable data.
+
+#### Q63. Why does a P3 risk still get a smoke test?
+> Priority sets **depth**, not existence. A smoke test is cheap, often already covered by flows we test anyway (every test that logs in covers "login fails"), and low likelihood isn't zero. P3 doesn't get edge cases or variations; that time goes to P1. "Out of scope" is different: no test from us at all, usually because someone else owns it or it can't be tested here.
+
+#### Q64. Why test server-side validation through the API if the UI already blocks invalid input?
+> Client-side validation is UX; server-side validation is security. Anyone can skip the browser and send a request directly, so the server must re-validate (e.g. an invoice with payment details that never passed the check must be rejected).
+
+---
+
 ## Interview tips
 
 ### Learned on Day 1
@@ -833,3 +929,10 @@ Asked as a real interview: one question at a time, with follow-ups. Use these to
 - **Plans over time:** 30/60/90 days, with success criteria.
 - **People:** say who you'd talk to and how you'd communicate progress.
 - **Ask good questions at the end**; they show seniority too.
+
+### Learned on Day 8
+- **Always give an example**, ideally from your own project: "for example, in my Toolshop plan…". Right content without an example sounds junior.
+- **Use the vocabulary:** idempotency, oracle, equivalence class, boundary, testability. Each one signals experience.
+- **State methods confidently.** "Usually I…" twice sounds unsure; say what you do and when you'd choose otherwise.
+- **Name the limits of your tools** (`page.route()` sees only browser requests), then the alternative.
+

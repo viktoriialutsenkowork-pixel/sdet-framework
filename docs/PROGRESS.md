@@ -14,6 +14,7 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 | 5 | Page Object Model, components, assertion placement | ✅ Done | 15/25 | 20/30 |
 | 6 | Custom fixtures: test, worker, option, automatic | ✅ Done | 21/25 | 21/30 |
 | 7 | Week 1 recap, refactor, mock interview, retrospective | ✅ Done | quiz 42/50 | mock interview (feedback below) |
+| 8 | Test design: levels, risk-based selection, API exploration | ✅ Done | 21/25 | 19/25 |
 
 ## Open weak spots
 - Interview stories: tell them as situation → evidence → cause → fix → result, with numbers and stakeholders
@@ -27,6 +28,10 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Verify commands where they really run (npm scripts use cmd.exe on Windows, not PowerShell)
 - Code comments: state *why*, and only facts you've checked
 - Debugging tools: remember all four (UI mode, `--debug`, `page.pause()`, trace viewer)
+- Every interview answer needs "for example, in my project…" (Day 8 drill: right content, no examples)
+- Old-state trap vs race condition: the trap is about *assertions* that can already pass before the action (Day 8 warm-up)
+- Mocking limits: `page.route()` only intercepts the browser's requests, not backend → provider calls
+- 401 vs 403: 401 also covers a missing, invalid or expired token, not only a wrong login
 
 ## Closed weak spots
 - `waitForResponse` order: "the listener only sees responses after it starts" (explained correctly in the Day 7 mock interview)
@@ -50,6 +55,7 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - No exercise scaffolding, skipped tests or `page.pause()` in committed code
 - Test names describe behavior, not exercise numbers
 - Commit at the end of each exercise or cycle; one kind of change per commit
+- Planning exercises in a sheet go row by row: fill one row, review, then the next
 
 ---
 
@@ -341,3 +347,60 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Went well: a small but powerful framework already built
 - Hard: complex TypeScript code
 - Change: risk of forgetting → weekly rebuild drills, mixed warm-ups, and a final rebuild-from-scratch capstone
+
+---
+
+## Day 8 — Test design: levels, risk-based selection, API exploration (2–7 Dec 2026)
+
+### Done
+- Cycle 1: classified 8 Toolshop checks by level (API / UI / both) and decided which current UI tests to keep or shrink
+- Cycle 2: explored the checkout by hand; risk register (11 risks: 4 × P1, 4 × P2, 3 × P3) and a test plan for the 8 P1/P2 risks, in the Sheets artifact "Toolshop Checkout Risk Register" (rows 5–7 by me with reviews, rows 8–12 filled in by Claude as a reference with WHY notes)
+- Cycle 3: watched Toolshop's real API in DevTools (sheet "Toolshop API Exploration")
+- Interview drill: 4 test-design questions + bonus
+
+### Key learnings
+- Each level answers a different question: unit = logic, API = backend via its real interface, UI = wiring. Test at the lowest level that catches the bug
+- Test pyramid vs ice-cream cone; the "trophy" debate. "Both levels" as a default drifts toward the cone
+- One UI test per **distinct UI behavior** (results shown, "no results" state, combined filters), not one per feature; count up for risky flows
+- Risk = likelihood × impact → P1/P2/P3. **Priority sets depth, not existence**: P3 still gets a smoke check, often covered by flows we already test
+- An all-P1 list prioritizes nothing; a workaround lowers impact; findings you already saw are known defects (bug reports), not just risks
+- Techniques: equivalence partitioning (one representative per class; pick one that can't pass by coincidence, e.g. qty 3 with a decimal price), boundary values (each side of each limit: 99/100, 1/0, Hammer 1/2), decision tables (combinations: payment method × valid/invalid), state transitions (order of steps: validate → change → confirm; submit → reload)
+- The **oracle**: where the expected value comes from. A UI test that compares with the API is still a UI test. Live API value vs value computed from test data: be deliberate
+- Verify side effects through the API ("exactly 1 order exists"), never through a success message alone
+- **Idempotency**: repeating a request has the same effect as doing it once. Send duplicates **in parallel** (`Promise.all`) to simulate the real race
+- **Failure simulation**: `page.route()` fakes the browser's requests (500, timeout, slow response). Backend → provider calls need a stub provider in the test environment: testability is a requirement, raised early
+- Client-side validation is UX; server-side validation is security (anyone can skip the browser)
+- A test plan: scope, out of scope (with reasons), risks, levels, cases, exit criteria (measurable)
+- HTTP: method, URL (+ query), headers, body; status codes 2xx/4xx/5xx; 401 = not authenticated, 403 = authenticated but not allowed; a 500 where you expected a 4xx is a bug
+- Toolshop uses the newer **`QUERY`** method for reads (like GET, but with a body): check the Payload tab
+- The frontend may send `Authorization` on every request, so the browser can't tell which endpoints require a token → negative auth tests
+- Tokens expire (Toolshop: 300 s) → log in in code, never copy a token from DevTools; never paste real tokens into shared docs
+
+### Exploration findings (checkout)
+- Likely bugs: Thor Hammer limit message shown but not enforced; credit card "Unknown error" that stays after switching method; cart badge still shows items after the order is confirmed
+- UX/accessibility: disabled buttons without explanation, required "State" not marked, placeholders instead of labels (affects locators: `getByPlaceholder` instead of `getByLabel`)
+- Question for the product owner: guest checkout with an email that already has an account
+
+### API exploration (Exercise 3.1)
+| Action | Method | Path | Status |
+|---|---|---|---|
+| Home page | QUERY | `/products` | 200 |
+| Search "hammer" | QUERY | `/products/search` (term in the body) | 200 |
+| Wrong login | POST | `/users/login` | 401 |
+| Correct login | POST | `/users/login` | 200 (`access_token`, `token_type`, `expires_in: 300`) |
+| Add to cart | POST | `/carts/{id}` | 200 (updates an existing cart) |
+
+### Review findings
+- Warm-up: the old-state trap was described as a race condition
+- Risk register first draft: all 10 risks P1; ratings didn't match their own "Why"; data and external-system risks missing
+- Test plan: test cases without expected results; "API: mock the provider" isn't possible from a test without a stub; too many cases (7 vs 2–4); boundaries need the real number (ask devs for the timeout)
+- Interview answers: right content, missing concrete examples and senior vocabulary (idempotency, oracle)
+
+### Scores
+- Warm-up: 21/25 (use/teardown 4 · worker cart 4 · readiness label 5 · listener order 5 · old-state trap 3)
+- Exercise 3.1 (API exploration): 4/5
+- Interview drill: 19/25 (slow UI suite 3.5 · what to automate first 4 · order created twice 4.5 · dependency you don't control 3 · 401 vs 403 4)
+
+### Retrospective
+- The test plan task was too broad for one sitting (several days) → for planning tasks: row by row, with a worked example, and Claude completes the rest as a reference when it stops adding learning
+

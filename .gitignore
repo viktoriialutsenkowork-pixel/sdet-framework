@@ -2,6 +2,7 @@ node_modules/
 dist/
 scratch/
 .env
+ts-practice/
 
 # Playwright
 /test-results/
