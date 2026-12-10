@@ -88,5 +88,9 @@ export default defineConfig<ToolshopOptions>({
         consoleErrorMode: CONSOLE_ERROR_MODE,
       },
     },
+    {
+      name: 'toolshop-api',
+      testDir: './tests/toolshop-api',
+    },
   ],
 });
