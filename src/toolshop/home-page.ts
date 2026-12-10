@@ -5,7 +5,6 @@ import { Header } from './components/header.js';
 
 export type SortOption = 'Price (High - Low)' | 'Price (Low - High)';
 
-// Locators (fixed and parameterized) are readonly fields; actions are methods.
 export class HomePage {
   readonly searchInput: Locator;
   readonly searchButton: Locator;
@@ -19,12 +18,12 @@ export class HomePage {
   constructor(private readonly page: Page) {
     this.searchInput = page.getByRole('textbox', { name: 'Search' });
     this.searchButton = page.getByRole('button', { name: 'Search' });
-    this.searchResultCount = page.getByTestId('search-result-count'); //found by id as no role/label/placeholder can be used here
+    this.searchResultCount = page.getByTestId('search-result-count');
     this.categoryCheckbox = (categoryName: string) =>
       page.getByRole('checkbox', { name: categoryName });
     this.productNames = page.getByTestId('product-name');
     this.productPrices = page.getByTestId('product-price');
-    this.sortDropdown = page.getByLabel('sort'); // the sort <select> has an accessible label "sort"
+    this.sortDropdown = page.getByLabel('sort');
     this.header = new Header(page);
   }
 
@@ -53,7 +52,6 @@ export class HomePage {
     await this.categoryCheckbox(categoryName).check();
   }
 
-  //if action causes page navigation then page check is done after this action and new page is returned
   async openProduct(name: string): Promise<ProductPage> {
     await this.productNames.filter({ hasText: name }).click();
     const productPage = new ProductPage(this.page);

@@ -16,7 +16,6 @@ const SORT_OPTION_CASES: SortOptionCase[] = [
 ];
 
 test.describe('Toolshop', () => {
-  //test is selected for smoke as it is quick and check main functionality, search of the products in application
   test(
     'shows matching products when searching by name',
     { tag: '@smoke' },
@@ -33,9 +32,6 @@ test.describe('Toolshop', () => {
     await homePage.selectCategory(categoryName);
     await expect(homePage.categoryCheckbox(categoryName)).toBeChecked();
 
-    // Every product in the Hammer category has "hammer" in its name (any case,
-    // sometimes inside a word like "Sledgehammer"), so a name check is meaningful.
-    // The list must also be non-empty: "every" is true for an empty list.
     await expectOnlyProductsMatching(homePage, categoryName);
   });
 
@@ -52,8 +48,6 @@ test.describe('Toolshop', () => {
   for (const sortCase of SORT_OPTION_CASES) {
     test(`'${sortCase.sortOption}' sorts products by price`, async ({ homePage }) => {
       await homePage.sortBy(sortCase.sortOption);
-      // The default product order is not sorted by price, so this can only pass
-      // after sorting has been applied.
       await expectPricesSorted(homePage, sortCase.direction);
     });
   }

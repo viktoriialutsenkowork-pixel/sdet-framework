@@ -1,7 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 export type Filter = 'All' | 'Active' | 'Completed';
 
-// Locators (fixed and parameterized) are readonly fields; actions are methods.
 export class TodoPage {
   readonly newTodoInput: Locator;
   readonly todoTitles: Locator;

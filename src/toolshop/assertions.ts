@@ -1,7 +1,5 @@
 import { expect } from '@playwright/test';
 import type { HomePage } from './home-page.js';
-// Verifications (what a test checks) that are complex or reused live here.
-// Page objects only contain actions and readiness waits.
 
 export type SortDirection = 'asc' | 'desc';
 

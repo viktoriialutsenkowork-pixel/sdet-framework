@@ -14,7 +14,6 @@ const FILTER_CASES: FilterCase[] = [
 ];
 
 test.describe('Todo app', () => {
-  //this test was selected for smoke as it is quick check that main functionality of application as additing todo to list works.
   test('adds a single todo', { tag: '@smoke' }, async ({ todoPage }) => {
     await todoPage.addTodos([ITEM1]);
     await expect(todoPage.todoTitles).toHaveText([ITEM1]);
@@ -25,7 +24,6 @@ test.describe('Todo app', () => {
     await expect(todoPage.todoTitles).toHaveText(TODO_ITEMS);
   });
 
-  // three items: also checks the remaining todos stay in order.
   test('removes a deleted todo from the list', async ({ todoPageWithItems: todoPage }) => {
     await todoPage.deleteTodo(ITEM1);
     await expect(todoPage.todoTitles).toHaveText([ITEM2, ITEM3]);

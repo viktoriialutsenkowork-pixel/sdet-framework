@@ -1,7 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { Header } from './components/header.js';
 
-// Locators (fixed and parameterized) are readonly fields; actions are methods.
 export class ProductPage {
   readonly productTitle: (title: string) => Locator;
   readonly addToCartButton: Locator;

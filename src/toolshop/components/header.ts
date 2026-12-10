@@ -1,6 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
 
-// Locators (fixed and parameterized) are readonly fields; actions are methods.
 export class Header {
   readonly cartQuantity: Locator;
 

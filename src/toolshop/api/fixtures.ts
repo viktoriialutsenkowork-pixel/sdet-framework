@@ -6,7 +6,6 @@ type ApiFixtures = {
 };
 
 export const test = base.extend<ApiFixtures>({
-  // A ProductsApi client using the project's baseURL; requests are unauthenticated.
   productsApi: async ({ request }, use) => {
     await use(new ProductsApi(request));
   },
