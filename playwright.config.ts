@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import type { ToolshopOptions } from './src/toolshop/fixtures.js';
 const TODO_URL = 'https://demo.playwright.dev/todomvc/';
 const TOOLSHOP_URL = 'https://practicesoftwaretesting.com/';
+const TOOLSHOP_API_URL = 'https://api.practicesoftwaretesting.com';
 // 'fail' only when explicitly requested (CONSOLE_ERRORS=fail): the app logs known 401s for guests,
 // so failing by default, or in CI, would fail every Toolshop test until an allow-list exists.
 const CONSOLE_ERROR_MODE = process.env.CONSOLE_ERRORS === 'fail' ? 'fail' : 'report';
@@ -91,6 +92,9 @@ export default defineConfig<ToolshopOptions>({
     {
       name: 'toolshop-api',
       testDir: './tests/toolshop-api',
+      use: {
+        baseURL: TOOLSHOP_API_URL,
+      },
     },
   ],
 });

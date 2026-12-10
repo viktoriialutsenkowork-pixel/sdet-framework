@@ -1,18 +1,10 @@
-import { test, expect } from '@playwright/test';
-
-const API_URL = 'https://api.practicesoftwaretesting.com';
-type Product = { id: string; name: string; price: number };
-type ProductPage = { current_page: number; data: Product[] };
-
-function assertDefined<T>(value: T | undefined, message: string): asserts value is T {
-  if (value === undefined) {
-    throw new Error(message);
-  }
-}
+import { test, expect } from '../../src/toolshop/api/fixtures.js';
+import type { Product, ProductPage } from '../../src/toolshop/api/types.js';
+import { assertDefined } from '../../src/utils/assert-defined.js';
 
 test.describe('Products API', () => {
-  test('the product list returns the first page of products', async ({ request }) => {
-    const response = await request.get(`${API_URL}/products`);
+  test('the product list returns the first page of products', async ({ productsApi }) => {
+    const response = await productsApi.getProducts();
     expect(response.status(), await response.text()).toBe(200);
     const body = (await response.json()) as ProductPage;
     expect(body).toMatchObject({ current_page: 1 });
@@ -26,13 +18,13 @@ test.describe('Products API', () => {
     );
   });
 
-  test("a product's details match its entry in the product list", async ({ request }) => {
-    const productListResponse = await request.get(`${API_URL}/products`);
+  test("a product's details match its entry in the product list", async ({ productsApi }) => {
+    const productListResponse = await productsApi.getProducts();
     expect(productListResponse.status(), await productListResponse.text()).toBe(200);
     const productListBody = (await productListResponse.json()) as ProductPage;
     const firstProduct = productListBody.data[0];
     assertDefined(firstProduct, 'The product list is empty, so there is no product to check');
-    const productByIdResponse = await request.get(`${API_URL}/products/${firstProduct.id}`);
+    const productByIdResponse = await productsApi.getProduct(firstProduct.id);
     expect(productByIdResponse.status(), await productByIdResponse.text()).toBe(200);
     const productByIdBody = (await productByIdResponse.json()) as Product;
     expect(productByIdBody).toMatchObject({
