@@ -10,6 +10,7 @@ export default defineConfig([
     'playwright-report/',
     'test-results/',
     'scratch/',
+    'ts-practice/',
     'eslint.config.mjs',
   ]),
   {
