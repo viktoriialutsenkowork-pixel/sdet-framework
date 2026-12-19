@@ -41,4 +41,26 @@ test.describe('Products API', () => {
     const body = (await response.json()) as MessageErrorResponse;
     expect(body).toMatchObject({ message: 'Requested item not found' });
   });
+
+  type SearchCase = { term: string; expectedInName: string };
+  const SEARCH_CASES: SearchCase[] = [
+    { term: 'pliers', expectedInName: 'pliers' },
+    { term: 'PLIERS', expectedInName: 'pliers' },
+    { term: 'plie', expectedInName: 'plie' },
+  ];
+
+  for (const searchCase of SEARCH_CASES) {
+    test(`search for term "${searchCase.term}" returns matching products`, async ({
+      productsApi,
+    }) => {
+      const response = await productsApi.searchProducts(searchCase.term);
+      expect(response.status(), await response.text()).toBe(200);
+      const productListBody = (await response.json()) as ProductPage;
+      expect(productListBody.data.length).toBeGreaterThan(0);
+      const nonMatching = productListBody.data
+        .map((product) => product.name)
+        .filter((name) => !name.toLowerCase().includes(searchCase.expectedInName));
+      expect(nonMatching).toEqual([]);
+    });
+  }
 });

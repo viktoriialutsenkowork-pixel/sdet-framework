@@ -10,4 +10,8 @@ export class ProductsApi {
   getProduct(id: string): Promise<APIResponse> {
     return this.request.get(`/products/${id}`);
   }
+
+  searchProducts(query: string): Promise<APIResponse> {
+    return this.request.get('/products/search', { params: { q: query } });
+  }
 }
