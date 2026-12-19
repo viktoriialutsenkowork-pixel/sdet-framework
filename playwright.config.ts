@@ -1,10 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 import type { ToolshopOptions } from './src/toolshop/fixtures.js';
+import dotenv from 'dotenv';
 const TODO_URL = 'https://demo.playwright.dev/todomvc/';
 const TOOLSHOP_URL = 'https://practicesoftwaretesting.com/';
 const TOOLSHOP_API_URL = 'https://api.practicesoftwaretesting.com';
 const CONSOLE_ERROR_MODE = process.env.CONSOLE_ERRORS === 'fail' ? 'fail' : 'report';
 
+dotenv.config({ quiet: true });
 export default defineConfig<ToolshopOptions>({
   testDir: './tests',
   fullyParallel: true,
