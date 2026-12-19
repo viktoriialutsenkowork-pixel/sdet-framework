@@ -1,5 +1,5 @@
 import { test, expect } from '../../src/toolshop/api/fixtures.js';
-import type { Product, ProductPage } from '../../src/toolshop/api/types.js';
+import type { Product, ProductPage, MessageErrorResponse } from '../../src/toolshop/api/types.js';
 import { assertDefined } from '../../src/utils/assert-defined.js';
 
 test.describe('Products API', () => {
@@ -32,5 +32,13 @@ test.describe('Products API', () => {
       name: firstProduct.name,
       price: firstProduct.price,
     });
+  });
+
+  test('an unknown product ID returns 404', async ({ productsApi }) => {
+    const nonExistingValidId = '01AAAAAAAAAAAAAAAAAAAAAAAA';
+    const response = await productsApi.getProduct(nonExistingValidId);
+    expect(response.status(), await response.text()).toBe(404);
+    const body = (await response.json()) as MessageErrorResponse;
+    expect(body).toMatchObject({ message: 'Requested item not found' });
   });
 });
