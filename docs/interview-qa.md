@@ -1029,6 +1029,126 @@ Asked as a real interview: one question at a time, with follow-ups. Use these to
 
 ---
 
+## Day 9 — API testing with Playwright
+
+### Warm-up (questions on Days 3, 6 and 8) — 16/25
+
+#### Q65. Name the four test-design techniques, with a Toolshop example for each.
+
+**My answer (score 4/5):** equivalence classes (login valid/invalid), boundary values (cart quantity 0, 1, 99, 100), state transitions (logged in vs guest view), decision table (logged in × products × payment method × verified payment).
+
+**Corrections:** boundary values must match the exact limit (for 1–99: 0, 1, 99, 100; for 1–100: 0, 1, 100, 101). State transitions are about _moving_ between states (validate → change method → confirm must validate again). In a decision table, collapse impossible combinations instead of testing all 16.
+
+---
+
+#### Q66. What is a test oracle? Give an example from your test plan.
+
+**My answer (score 5/5):** the source of the expected result: API data as the oracle for the UI, or known test data (prices) as the oracle for the API.
+
+---
+
+#### Q67. What does idempotency mean, and how would you test it for creating an order?
+
+**My answer (score 0/5):** forgot the word.
+
+**Model answer:**
+
+> Doing the same request twice has the same effect as doing it once. To test it for orders, send two identical "create order" requests in parallel and check through the API that exactly one order exists. Real APIs often support it with an idempotency key: a unique ID in a header, so the server ignores repeats.
+
+---
+
+#### Q68. `Promise.all` vs `Promise.allSettled`: which for two identical requests?
+
+**My answer (score 4/5):** `all` rejects as soon as one fails; `allSettled` returns every outcome. I'd use `allSettled`.
+
+**Correction:** Playwright API calls don't reject on 4xx/5xx; they resolve with the response and reject only on network errors. So `Promise.all` plus checking each `status()` is enough.
+
+---
+
+#### Q69. A logged-in user for many API tests, login takes 300 ms: test-scoped or worker-scoped token?
+
+**My answer (score 3/5):** test-scoped, so tests don't interfere.
+
+**Model answer:**
+
+> The token doesn't make tests interfere: it's read-only proof of identity. Interference comes from the user's **data**: two tokens for the same user still share one cart. Toolshop tokens expire after 300 seconds, so a worker-scoped token would cause random 401s in long workers. Test-scoped is simplest and always fresh; if the suite grows, worker-scoped with a refresh near expiry. Isolation comes from separate users or resetting data, not from separate tokens.
+
+---
+
+### Interview drill — 15.5/25
+
+#### Q70. When would you test something through the API instead of the UI?
+
+**My answer (score 4/5):** preconditions through the API; the pyramid; equivalence classes and boundaries in the API, the UI for wiring; e.g. login happy path in the UI, negative combinations through the API.
+
+**Model answer:**
+
+> Most checks belong at the API level: fast, stable, and they reach cases the UI blocks. For example, in my Toolshop suite, nine API tests (search variations, wrong password, unknown product ID, missing token) run in about a second with no browser. The UI then needs only one test per behavior to prove the wiring. I also use the API for preconditions, like logging in or filling a cart, when how the data is created isn't what the test checks.
+
+---
+
+#### Q71. How do you structure API tests in a framework?
+
+**My answer (score 3.5/5):** client classes per resource with their paths, returning raw responses; fixtures create the clients; tests use the fixtures.
+
+**Model answer:**
+
+> Three layers, like page objects. API clients, one per resource (`ProductsApi` with `getProducts`, `getProduct(id)`, `searchProducts(q)`), know only _how_ to call: paths and methods. They return the raw response, so tests can check any status, and contain no assertions. Fixtures create the clients, in a separate file from the UI fixtures, because my UI file has an automatic fixture that opens a browser. The base URL lives in the config, so tests contain no URLs.
+
+---
+
+#### Q72. How do you handle authentication in your API tests?
+
+**My answer (score 3/5):** credentials in `.env`; log in through the API and store the token for later requests.
+
+**Model answer:**
+
+> A fixture logs in through the API, then creates a request context that sends the token in the Authorization header, and disposes it after the test. It's test-scoped because Toolshop tokens expire after five minutes. Credentials come from environment variables: locally from a git-ignored `.env` file, in CI from secrets. The plain `request` fixture stays unauthenticated, which is exactly what my 401 tests use.
+
+---
+
+#### Q73. What makes a good negative API test?
+
+**My answer (score 3/5):** the specific status: 401 not authenticated, 403 not allowed, 404 not found.
+
+**Model answer:**
+
+> Three checks. The exact status: a 500 where I expect a 401 is a bug, so "not OK" isn't enough. The stable part of the error body, with `toMatchObject`. And that nothing else happened: my wrong-password test checks 401, `{ error: 'Unauthorized' }`, and that no `access_token` came back. Writing them, I found the API uses two error formats, `message` and `error`, and reported it as an inconsistency.
+
+---
+
+#### Q74. Test reports contain full response bodies with customers' personal data. What do you change, without hurting debuggability?
+
+**My answer (score 2/5):** stop printing `response.text()`, show only the status.
+
+**Model answer:**
+
+> Test environments shouldn't contain real customer data: test accounts use fake data. Then split by endpoint: for responses without personal data, like products, keep the body in the failure message; for sensitive ones, like user profiles, name the endpoint and status, or show a version with sensitive fields masked. Traces also record request and response bodies, so check what CI keeps, for how long, and who can read it.
+
+---
+
+#### Q75. Do Playwright API calls reject the promise on a 404?
+
+**Model answer:** No: they resolve for any HTTP status, including 404 and 500, and reject only on network errors. You check `response.status()` yourself.
+
+---
+
+### Senior discussion points (from the exercises)
+
+#### Q76. Should an API client method return the parsed data or the raw response?
+
+> The raw `APIResponse` by default: tests check status codes, including errors, and a method returning only the parsed product makes "unknown ID → 404" impossible to test. Some teams add convenience methods (e.g. `getProductData(id)`) for setup code that only needs data. No assertions in the client: it knows _how_ to call, tests decide _what_ to check.
+
+#### Q77. Why `assertDefined` instead of `?.` or an `if` in the test?
+
+> With `noUncheckedIndexedAccess`, `data[0]` is `Product | undefined`. `?.` hides the empty case: the test then fails later with a misleading 404 for `/products/undefined`. An `if` in the test breaks the "tests are linear" rule (`no-conditional-in-test`). An assertion function (`asserts value is T`) fails fast with a clear message and narrows the type for the rest of the test.
+
+#### Q78. Where do test credentials come from?
+
+> Never from code. Environment variables: locally from a git-ignored `.env` (checked with `git check-ignore` before creating it), documented by a committed `.env.example`; in CI from secrets. Real variables win over the file. Missing values fail immediately with a clear message, never with a silent default.
+
+---
+
 ## Interview tips
 
 ### Learned on Day 1
@@ -1081,3 +1201,9 @@ Asked as a real interview: one question at a time, with follow-ups. Use these to
 - **Use the vocabulary:** idempotency, oracle, equivalence class, boundary, testability. Each one signals experience.
 - **State methods confidently.** "Usually I…" twice sounds unsure; say what you do and when you'd choose otherwise.
 - **Name the limits of your tools** (`page.route()` sees only browser requests), then the alternative.
+
+### Learned on Day 9
+
+- **One project detail per answer:** "nine API tests in about a second", "tokens expire after 300 seconds", "I found two error formats". You have the experience now; use it.
+- **Name what you found, not only what you did.** Findings (an API inconsistency, a privacy risk in logs) show a tester's eye.
+- **For security questions, keep the value and remove the risk:** don't just drop the debugging information; mask it or split by sensitivity.

@@ -5,16 +5,17 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 
 ## Overview
 
-| Day | Topic                                                      | Status  | Warm-up    | Interview                       |
-| --- | ---------------------------------------------------------- | ------- | ---------- | ------------------------------- |
-| 1   | First Playwright tests                                     | ✅ Done | —          | 10/25                           |
-| 2   | Debugging tools, locators on a real app, TypeScript types  | ✅ Done | 21/25      | 17/30                           |
-| 3   | Async JavaScript, network waits, ESLint                    | ✅ Done | 18/25      | 20/30                           |
-| 4   | Playwright config, projects, modules, Prettier             | ✅ Done | 19/25      | 21/30                           |
-| 5   | Page Object Model, components, assertion placement         | ✅ Done | 15/25      | 20/30                           |
-| 6   | Custom fixtures: test, worker, option, automatic           | ✅ Done | 21/25      | 21/30                           |
-| 7   | Week 1 recap, refactor, mock interview, retrospective      | ✅ Done | quiz 42/50 | mock interview (feedback below) |
-| 8   | Test design: levels, risk-based selection, API exploration | ✅ Done | 21/25      | 19/25                           |
+| Day | Topic                                                                                    | Status  | Warm-up    | Interview                       |
+| --- | ---------------------------------------------------------------------------------------- | ------- | ---------- | ------------------------------- |
+| 1   | First Playwright tests                                                                   | ✅ Done | —          | 10/25                           |
+| 2   | Debugging tools, locators on a real app, TypeScript types                                | ✅ Done | 21/25      | 17/30                           |
+| 3   | Async JavaScript, network waits, ESLint                                                  | ✅ Done | 18/25      | 20/30                           |
+| 4   | Playwright config, projects, modules, Prettier                                           | ✅ Done | 19/25      | 21/30                           |
+| 5   | Page Object Model, components, assertion placement                                       | ✅ Done | 15/25      | 20/30                           |
+| 6   | Custom fixtures: test, worker, option, automatic                                         | ✅ Done | 21/25      | 21/30                           |
+| 7   | Week 1 recap, refactor, mock interview, retrospective                                    | ✅ Done | quiz 42/50 | mock interview (feedback below) |
+| 8   | Test design: levels, risk-based selection, API exploration                               | ✅ Done | 21/25      | 19/25                           |
+| 9   | API testing: request fixture, API clients, login fixture, negative and data-driven tests | ✅ Done | 16/25      | 15.5/25                         |
 
 ## Open weak spots
 
@@ -33,6 +34,12 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Old-state trap vs race condition: the trap is about _assertions_ that can already pass before the action (Day 8 warm-up)
 - Mocking limits: `page.route()` only intercepts the browser's requests, not backend → provider calls
 - 401 vs 403: 401 also covers a missing, invalid or expired token, not only a wrong login
+- Predicting status codes: ask _who_ is asking (401/403), _what_ was sent (400/422) or _what_ was asked for (404) (Day 9: predicted 401 for an unknown product)
+- Interview answers stay general: add one concrete detail from the project (Day 9 drill: "9 API tests in about 1 second", "tokens expire after 300 s")
+- Fixture lifecycle: what runs before `use` (setup) vs after it (teardown) (Day 9 refresh)
+- Idempotency: the word and how to test it (Day 9 warm-up)
+- Token vs data isolation: separate tokens for one user still share that user's data (Day 9 warm-up)
+- Personal data and secrets in logs: response bodies in failure messages, pasted terminal logs
 
 ## Closed weak spots
 
@@ -49,7 +56,7 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Run `npm run lint`, `npm run typecheck`, `npm run format:check` and `npx playwright test` before every submission, and include the output
 - Check `--list` before running after any config change
 - Run npm scripts themselves to verify them, not just the command in PowerShell
-- Save outputs to `scratch/` with `Tee-Object`; Claude reads code and outputs directly from the project folder (save files first)
+- Save outputs to `scratch/` with `Tee-Object` and `2>&1` (or `*>&1`); Claude reads code and outputs directly from the project folder. Auto save doesn't run format-on-save, so `npm run format` comes first
 - One small task at a time; review, then ask before the next one
 - New, complex TypeScript: read (annotated example) → complete (skeleton with TODOs) → write (later drill)
 - Weekly rebuild drill on light days: rebuild one piece from memory in an empty scratch project, then compare
@@ -59,6 +66,10 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Test names describe behavior, not exercise numbers
 - Commit at the end of each exercise or cycle; one kind of change per commit
 - Planning exercises in a sheet go row by row: fill one row, review, then the next
+- New code, step by step: one small piece per step ("create the class", "add the constructor"…), review, then the next
+- Read all four saved outputs (test, lint, typecheck, format) before writing "done"; search for leftover `console.log`
+- Add files to a commit by name, never `git add .`; commit right after each approval
+- Before pasting a terminal log into a chat or ticket, remove passwords, tokens and personal data
 
 ---
 
@@ -448,3 +459,68 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 ### Retrospective
 
 - The test plan task was too broad for one sitting (several days) → for planning tasks: row by row, with a worked example, and Claude completes the rest as a reference when it stops adding learning
+
+---
+
+## Day 9 — API testing with Playwright (9–19 Dec 2026)
+
+### Done
+
+- `toolshop-api` project in the config: no browser, `baseURL` for the API
+- API clients in `src/toolshop/api/`: `ProductsApi` (`getProducts`, `getProduct(id)`, `searchProducts(q)`), `AuthApi` (`login`), `UsersApi` (`getMe`); shared types in `types.ts`
+- API fixtures in their own file: `productsApi`, `authedRequest` (logs in, creates a context with `Authorization: Bearer <token>`, disposes it), `authedUsersApi`
+- `getCredentials()` reads `TOOLSHOP_EMAIL` / `TOOLSHOP_PASSWORD`; `.env` file loaded with `dotenv` in the config, `.env.example` committed
+- `src/utils/assert-defined.ts`: `assertDefined` (assertion function that narrows types)
+- 9 API tests, about 1 second: product list, details match list, search × 3 (data-driven), unknown ID → 404, own profile, no token → 401, wrong password → 401 with no token
+- Housekeeping: removed explanatory comments; removed the AI agent setup files (backup kept for Day 22); `ts-practice/` excluded from ESLint
+
+### Key learnings
+
+- The `request` fixture is an HTTP client with no browser; it uses the project's `baseURL` and `extraHTTPHeaders`
+- Check the **exact** status, not `ok()`; add `await response.text()` as a custom message, except for responses with personal data or tokens
+- Check shape and rules, not today's data, on a shared environment (`toMatchObject`, `expect.objectContaining`, `expect.any(Number)`)
+- `response.json()` returns `any`: write `(await response.json()) as Type` (a visible assertion, not a runtime check); typed ESLint rules flag silent `any`
+- Named imports only: `import { test, expect } from '@playwright/test'`; a default import lost the types
+- Automatic fixtures run for every test that imports that `test`: API tests need their own fixtures file, or the UI's `consoleErrors` opens a browser
+- API clients = page objects for APIs: one per resource, one method per endpoint, return the raw `APIResponse`, no `expect` inside; paths start with `/`
+- `noUncheckedIndexedAccess`: `data[0]` may be `undefined`; handle it with an assertion function (`asserts value is T`), not `?.`; assertion functions return nothing, they narrow the variable passed in
+- `playwright/no-conditional-in-test`: keep tests linear; guards go into helpers
+- `exactOptionalPropertyTypes`: passing `undefined` explicitly to an optional option is refused → `assertDefined(baseURL, …)`
+- `playwright.request.newContext()` doesn't read the config: pass `baseURL`; `dispose()` in teardown
+- Test-scoped login: Toolshop tokens expire after 300 s; isolation comes from data, not from separate tokens
+- Credentials: environment variables; locally a git-ignored `.env` (check with `git check-ignore -v .env` before creating it), in CI secrets; real variables win over the file
+- Each tool has its own ignore list: `.gitignore`, ESLint's `globalIgnores`, `.prettierignore`
+- Negative tests: exact status, stable part of the error body, and "nothing else happened" (no `access_token`); a 500 where a 4xx was expected is a bug
+- Equivalence classes for IDs: well-formed but unknown vs malformed
+- Data-driven tests: an array of cases with input **and** expectation (`term`, `expectedInName`), one generated test per case, unique names; collect non-matching values and expect `[]`
+- `Promise.all` vs `allSettled`: Playwright API calls resolve for every HTTP status and reject only on network errors
+
+### Findings (Toolshop API)
+
+- `GET /products` and `GET /products/search?q=` work (the frontend uses `QUERY`)
+- Error formats are inconsistent: `{ message }` for 401 `/users/me` and 404 `/products/{id}`, `{ error }` for 401 `/users/login` → `MessageErrorResponse`, `LoginErrorResponse`
+- A malformed product ID returns 404 like an unknown one (no 422): a design choice, not a bug
+- Search is case-insensitive and matches partial words
+
+### Review findings
+
+- Missing parameter name: `private readonly: APIRequestContext` declared a field called `readonly`
+- Paths without a leading slash (`'users/login'`, `'users/me'`), twice
+- `?.` used to silence `data[0]` instead of handling the empty list
+- "done" sent with a failing lint; leftover `console.log`; custom messages dropped during edits
+- A type claiming both error fields (`{ message; error }`) when each endpoint returns one
+- Data-driven check compared a lowercased name with an uppercase term (test bug, the API was right)
+- A real password and personal profile data pasted into the chat from terminal output
+- Several exercises left uncommitted, then committed together
+
+### Scores
+
+- Warm-up: 16/25 (techniques 4 · oracle 5 · idempotency 0 · `Promise.all` vs `allSettled` 4 · token scope 3)
+- Refresh after a week away: 10/15 (raw response 4 · separate fixtures 4 · teardown 2)
+- Exercises: 1.1 5/5 · 1.2 5/5 (after fixes) · 2.1 5/5 · 2.2 5/5 · 3.1 4.5/5 · 3.2 5/5 · 3.3 5/5 · 3.4 5/5
+- Interview drill: 15.5/25 (API vs UI 4 · structure 3.5 · authentication 3 · negative tests 3 · personal data in reports 2 · bonus missing)
+
+### Retrospective
+
+- Questions-only instructions were too vague → step-by-step micro-tasks ("create the class", "add the constructor"…) with a review after each worked well
+- A week away made it feel forgotten; a 20-minute refresh (diagram + 3 questions) brought it back → weekly rebuild drill: rebuild `ProductsApi` and its fixture from memory

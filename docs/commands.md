@@ -113,7 +113,7 @@ npx playwright test tests/todo.spec.ts --project=chromium --headed
 
 ## Standard check routine before every submission _(Day 5)_
 
-Save all files first, then run from the project folder:
+Run from the project folder (`npm run format` first: auto save doesn't run format-on-save):
 
 ```powershell
 npm run format
@@ -191,6 +191,24 @@ Tag a test: `test('name', { tag: '@smoke' }, async ({ page }) => { ... });`
 | bash (Linux, macOS, CI)                 | ✅                            | ✅                                                   |
 
 **Always run an npm script itself to verify it.**
+
+---
+
+## API tests and credentials _(Day 9)_
+
+| Command                                                      | What it does                                                                           |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `npx playwright test --project=toolshop-api --reporter=list` | Run only the API tests (no browser)                                                    |
+| `git check-ignore -v .env`                                   | Prove `.env` is ignored **before** creating it (prints the matching `.gitignore` line) |
+| `npm install --save-dev dotenv`                              | Install the `.env` loader                                                              |
+
+**`.env` setup:** `import dotenv from 'dotenv'; dotenv.config({ quiet: true });` at the top of `playwright.config.ts`. `.env` holds `TOOLSHOP_EMAIL=` and `TOOLSHOP_PASSWORD=` (no quotes, no spaces around `=`) and is never committed; `.env.example` lists the names without values and is committed. Real environment variables (CI secrets) win over the file.
+
+**Each tool has its own ignore list:** `.gitignore` (Git), `globalIgnores([...])` in `eslint.config.mjs` (ESLint), `.prettierignore` (Prettier).
+
+**Commit only the exercise's files:** `git add <file> <file>…`, never `git add .`; check `git status` first.
+
+**Before pasting a log** into a chat or ticket: remove passwords, tokens and personal data.
 
 ---
 
