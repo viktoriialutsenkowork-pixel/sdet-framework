@@ -40,4 +40,11 @@ export default defineConfig([
       'playwright/no-page-pause': 'error',
     },
   },
+  {
+    files: ['tests/setup/**'],
+    rules: {
+      // Setup files prepare state; their checks are readiness waits inside page objects.
+      'playwright/expect-expect': 'off',
+    },
+  },
 ]);

@@ -1,5 +1,6 @@
 import { test as base, expect } from '@playwright/test';
 import { HomePage } from './home-page.js';
+import { AccountPage } from './account-page.js';
 
 export type ConsoleErrorMode = 'report' | 'fail';
 
@@ -9,6 +10,7 @@ export type ToolshopOptions = {
 
 type ToolshopFixtures = {
   homePage: HomePage;
+  accountPage: AccountPage;
   consoleErrors: string[];
 };
 
@@ -17,6 +19,11 @@ export const test = base.extend<ToolshopFixtures & ToolshopOptions>({
     const homePage = new HomePage(page);
     await homePage.goto();
     await use(homePage);
+  },
+  accountPage: async ({ page }, use) => {
+    const accountPage = new AccountPage(page);
+    await accountPage.goto();
+    await use(accountPage);
   },
   consoleErrorMode: ['report', { option: true }],
   consoleErrors: [

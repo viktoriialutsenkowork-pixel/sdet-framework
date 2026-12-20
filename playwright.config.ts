@@ -38,8 +38,19 @@ export default defineConfig<ToolshopOptions>({
       use: { ...devices['Desktop Safari'], baseURL: TODO_URL },
     },
     {
+      name: 'toolshop-setup',
+      testDir: './tests/setup',
+      testMatch: /.*\.setup\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: TOOLSHOP_URL,
+        testIdAttribute: 'data-test',
+      },
+    },
+    {
       name: 'toolshop-chromium',
       testDir: './tests/toolshop',
+      dependencies: ['toolshop-setup'],
       use: {
         ...devices['Desktop Chrome'],
         baseURL: TOOLSHOP_URL,
@@ -51,6 +62,7 @@ export default defineConfig<ToolshopOptions>({
     {
       name: 'toolshop-firefox',
       testDir: './tests/toolshop',
+      dependencies: ['toolshop-setup'],
       use: {
         ...devices['Desktop Firefox'],
         baseURL: TOOLSHOP_URL,
@@ -62,6 +74,7 @@ export default defineConfig<ToolshopOptions>({
     {
       name: 'toolshop-webkit',
       testDir: './tests/toolshop',
+      dependencies: ['toolshop-setup'],
       use: {
         ...devices['Desktop Safari'],
         baseURL: TOOLSHOP_URL,
