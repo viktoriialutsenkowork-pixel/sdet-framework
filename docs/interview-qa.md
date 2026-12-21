@@ -1149,6 +1149,120 @@ Asked as a real interview: one question at a time, with follow-ups. Use these to
 
 ---
 
+## Day 10 — Authentication for UI tests
+
+### Warm-up (questions on Day 9) — 17.5/25
+
+#### Q79. Why do your API client methods return the raw `APIResponse`?
+
+**My answer (score 4/5):** tests need the status too, e.g. to check 200 and not 201.
+
+**Addition:** the strongest reason is negative tests: "unknown ID → 404" and "no token → 401" need the status.
+
+---
+
+#### Q80. In `authedRequest`, what happens before `use`, after it, and when does the "after" part run?
+
+**My answer (score 4.5/5):** before: credentials, login, status check, a new context with the token (test-scoped because the token is short-lived); after: dispose.
+
+**Additions:** each test gets its own context; the teardown runs even when the test fails.
+
+---
+
+#### Q81. Predict: unknown product ID; `/users/me` without token; wrong password; customer calls an admin-only endpoint.
+
+**My answer (score 5/5):** 404, 401, 401, 403.
+
+---
+
+#### Q82. Where do credentials come from locally and in CI? What did you check before creating `.env`?
+
+**My answer (score 4/5):** `.env`, git-ignored; CI variables in the pipeline.
+
+**Additions:** `git check-ignore -v .env` before the file exists, so a secret can never be committed (once pushed, it's in the history); in CI they're encrypted **secrets**, masked in logs.
+
+---
+
+#### Q83. Idempotency (repeat).
+
+**My answer (score 0/5):** forgot again. Memory hook: **"idem" = "the same"**; an elevator button pressed five times calls one elevator.
+
+---
+
+### Interview drill — 14.5/25
+
+#### Q84. How do you avoid logging in through the UI before every test?
+
+**My answer (score 3/5):** log in once through the API, store the authenticated state, reuse it.
+
+**Model answer:**
+
+> A setup project runs before the UI projects and logs in once per run, through the API, then saves the browser's storage state to a git-ignored file. Logged-in spec files opt in with `test.use({ storageState })`; guest is the default. Each test still gets its own fresh browser context, so tests stay isolated; they only share the starting state. In my Toolshop framework, that's one login of about a second per run instead of one per test.
+
+---
+
+#### Q85. Log in through the UI or the API in the setup? Trade-offs?
+
+**My answer (score 4/5):** through the API, for speed and independence from UI changes; keep a separate UI login test; the API and the way the state is stored can change too.
+
+**Addition:**
+
+> The API version couples the setup to how the app stores its login (Toolshop: a raw JWT in localStorage `auth-token`). So the setup checks the app accepts the token by opening `/account`: a changed key fails loudly in the setup, not silently in fifty tests.
+
+---
+
+#### Q86. Logged-in tests start failing as if logged out in longer runs. Investigate and fix.
+
+**My answer (score 0/5):** didn't remember, although it happened on Day 10.
+
+**Model answer (story template):**
+
+> **Situation:** a new logged-in test failed: the account page never loaded. **Evidence:** the error snapshot showed the login page, so the app had redirected; the saved state file was 30 minutes old, so the setup hadn't run (the test was started from the VS Code panel with the setup project unticked); the token inside had expired, since Toolshop tokens live five minutes. **Cause:** a stale storage state with an expired token; an open app refreshes tokens, a saved file can't. **Fix:** always run the setup as a dependency, so each run logs in fresh; for runs longer than the token's lifetime, log in per worker or refresh the token.
+
+---
+
+#### Q87. How do you test that a customer can't access admin pages?
+
+**My answer (score 4/5):** log in as a customer and prove it (user menu instead of Sign in), open an admin page, check you land on the login page or an error.
+
+**Additions:** the precondition matters because a guest is redirected too: a broken session would make the test pass for the wrong reason. The UI redirect is UX; the real protection is the API: a customer token on an admin endpoint must get 403.
+
+---
+
+#### Q88. All UI tests run as one shared logged-in account. Problems and changes?
+
+**My answer (score 3.5/5):** data overlaps (cart, changed user data); keep the shared user where that's fine, a new customer per test for tests that change data.
+
+**Model answer:**
+
+> Shared data collides, and with parallel workers it collides randomly: order-dependent flakes. Only one role is tested: guest and admin behavior disappear; in my project, running everything logged in hid the guest-only console errors. One broken login skips every test. I'd make guest the default, opt into roles per file, and create fresh users through the API in a fixture for tests that change data.
+
+---
+
+#### Q89. Idempotency, and how to test it for orders?
+
+**My answer (score 4/5):** the same request sent twice should not create a second order; the second gets the same response.
+
+**Precision:** same **effect**, not necessarily the identical response. Send two identical requests in parallel, then check through the API that exactly one order exists.
+
+---
+
+### Senior discussion points (from the exercises)
+
+#### Q90. Why must a refused-access test prove the user's role first?
+
+> Because the refusal (a redirect to login) also happens for a guest. If the saved session were broken, the test would pass for the wrong reason. Asking for the `accountPage` fixture (which only loads when logged in) turns that into a clear setup failure.
+
+#### Q91. Why does a fixture-waited check not belong in the test?
+
+> If the fixture already waited for "My account", checking it again can't fail in the test body. Test something the fixture didn't prove: the header shows the user menu instead of "Sign in".
+
+#### Q92. Why can't `getByRole('textbox')` find a password field?
+
+> `<input type="password">` has no ARIA role. Use `getByLabel` (or a test ID when the label is ambiguous, e.g. a "show password" toggle).
+
+---
+
 ## Interview tips
 
 ### Learned on Day 1
@@ -1207,3 +1321,9 @@ Asked as a real interview: one question at a time, with follow-ups. Use these to
 - **One project detail per answer:** "nine API tests in about a second", "tokens expire after 300 seconds", "I found two error formats". You have the experience now; use it.
 - **Name what you found, not only what you did.** Findings (an API inconsistency, a privacy risk in logs) show a tester's eye.
 - **For security questions, keep the value and remove the risk:** don't just drop the debugging information; mask it or split by sensitivity.
+
+### Learned on Day 10
+
+- **Incidents are your best stories:** write them down in four lines right after debugging (situation → evidence → cause → fix), with the numbers.
+- **Say _how_, not just _what_:** "a setup project as a dependency, opt-in per file" beats "store the state".
+- **Mention where the real protection is:** UI checks are UX; the API is security.

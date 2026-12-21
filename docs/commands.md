@@ -194,6 +194,28 @@ Tag a test: `test('name', { tag: '@smoke' }, async ({ page }) => { ... });`
 
 ---
 
+## UI authentication and reports _(Day 10)_
+
+| Command                                                                | What it does                                                                 |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `npx playwright test --project=toolshop-setup --reporter=list`         | Run only the login setup (writes `playwright/.auth/*.json`)                  |
+| `npx playwright test --project=toolshop-setup --repeat-each=3`         | Check whether a failure is consistent or occasional                          |
+| `npx playwright test --project=toolshop-chromium --reporter=list,html` | Terminal list **and** a new HTML report (`list` alone writes none)           |
+| `npx playwright show-trace <path>/trace.zip`                           | Open a trace (Network tab: pending or canceled requests)                     |
+| `Test-Path playwright/.auth/customer.json`                             | Check the saved state exists (never open or paste it: it holds a live token) |
+| `git check-ignore -v playwright/.auth/customer.json`                   | Prove the state file is ignored                                              |
+
+**In the browser (DevTools → Console):** check a stored token's format without revealing it:
+
+```js
+const v = localStorage.getItem('auth-token');
+[v.length, v.slice(0, 3), v.startsWith('"'), v.split('.').length];
+```
+
+**VS Code test panel:** tick the setup project too, or logged-in tests may load a stale state. After installing a package, if the editor shows type errors that `npm run lint` doesn't: **ESLint: Restart ESLint Server**.
+
+---
+
 ## API tests and credentials _(Day 9)_
 
 | Command                                                      | What it does                                                                           |

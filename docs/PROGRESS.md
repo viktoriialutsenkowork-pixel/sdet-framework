@@ -1,6 +1,6 @@
 # Learning Progress
 
-28-day plan: Playwright, TypeScript, Docker, CI/CD and AI-assisted testing.
+25-day plan (shortened: capstone removed, Day 25 = final mock interview): Playwright, TypeScript, Docker, CI/CD and AI-assisted testing.
 Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in `docs/`)
 
 ## Overview
@@ -16,6 +16,7 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 | 7   | Week 1 recap, refactor, mock interview, retrospective                                    | ✅ Done | quiz 42/50 | mock interview (feedback below) |
 | 8   | Test design: levels, risk-based selection, API exploration                               | ✅ Done | 21/25      | 19/25                           |
 | 9   | API testing: request fixture, API clients, login fixture, negative and data-driven tests | ✅ Done | 16/25      | 15.5/25                         |
+| 10  | Authentication for UI tests: setup project, storageState, API login, roles               | ✅ Done | 17.5/25    | 14.5/25                         |
 
 ## Open weak spots
 
@@ -40,6 +41,9 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Idempotency: the word and how to test it (Day 9 warm-up)
 - Token vs data isolation: separate tokens for one user still share that user's data (Day 9 warm-up)
 - Personal data and secrets in logs: response bodies in failure messages, pasted terminal logs
+- Incident stories fade fast: write situation → evidence → cause → fix down right after debugging (Day 10 drill: couldn't retell the stale-token incident)
+- Short interview answers: say _how_ (setup project, dependencies, opt-in) and add one project detail
+- Refused-access tests: prove the role precondition first, or a broken session gives a false pass
 
 ## Closed weak spots
 
@@ -60,7 +64,7 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - One small task at a time; review, then ask before the next one
 - New, complex TypeScript: read (annotated example) → complete (skeleton with TODOs) → write (later drill)
 - Weekly rebuild drill on light days: rebuild one piece from memory in an empty scratch project, then compare
-- After the 28 days: capstone, rebuild the whole framework from scratch with only `docs/` as help
+- Capstone (rebuild from scratch) removed from the plan: done later on my own, as a separate project
 - Break each new assertion on purpose once, to prove it can fail
 - No exercise scaffolding, skipped tests or `page.pause()` in committed code
 - Test names describe behavior, not exercise numbers
@@ -70,6 +74,9 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 - Read all four saved outputs (test, lint, typecheck, format) before writing "done"; search for leftover `console.log`
 - Add files to a commit by name, never `git add .`; commit right after each approval
 - Before pasting a terminal log into a chat or ticket, remove passwords, tokens and personal data
+- Every path starts with `/` (`'/users/login'`, `'/auth/login'`)
+- Logged-in tests from the VS Code panel: tick the setup project too, or the saved state may be stale
+- `--reporter=list` alone writes no HTML report; use `--reporter=list,html`
 
 ---
 
@@ -524,3 +531,68 @@ Detailed interview answers: `interview-qa.md` · Commands: `commands.md` (all in
 
 - Questions-only instructions were too vague → step-by-step micro-tasks ("create the class", "add the constructor"…) with a review after each worked well
 - A week away made it feel forgotten; a 20-minute refresh (diagram + 3 questions) brought it back → weekly rebuild drill: rebuild `ProductsApi` and its fixture from memory
+
+---
+
+## Day 10 — Authentication for UI tests (20–21 Dec 2026)
+
+### Done
+
+- Exploration: Toolshop keeps the login in **localStorage `auth-token`** (a raw JWT, 395 characters, 3 parts); customer lands on `/account` ("My account"), admin on `/admin/dashboard` ("Sales over the years")
+- `toolshop-setup` project (`testMatch: /.*\.setup\.ts/`) as a dependency of the Toolshop UI projects; `.auth/*.json` git-ignored
+- Setup logs in **through the API** (`getToken(playwright.request, role)`), puts the token into localStorage (`storeToken`), checks the app accepts it (opens the role's page), saves `CUSTOMER_STATE` and `ADMIN_STATE`
+- Guest by default; logged-in spec files opt in with `test.use({ storageState: CUSTOMER_STATE })`
+- Page objects: `LoginPage` (`goto`, `login` → `AccountPage`), `AccountPage`, `AdminDashboardPage` (`open`, `goto`); `Header` got `signInLink` and `userMenu`; fixtures `loginPage`, `accountPage`
+- `src/toolshop/urls.ts` (UI and API URLs shared by config and setup); `getCredentials(role)` with a `Role` union and a `Record<Role, …>` of variable names; admin credentials in `.env`
+- Tests: the only UI login test (`login.spec.ts`); logged-in customer sees the user menu; a customer opening the admin dashboard is sent to the login page (with a logged-in precondition)
+- ESLint: `playwright/expect-expect` off for `tests/setup/**` (with a why-comment)
+
+### Key learnings
+
+- `storageState` = cookies + localStorage, saved to a file and loaded into each new context; each test still gets its own context
+- A setup project runs once per run, before its dependents; if it fails, dependents are skipped ("did not run"): fast, but a single point of failure (retries absorb blips)
+- Wait until the login has finished (a page that only exists when logged in) before saving, or you save a logged-out state
+- Understand the mechanism before automating it: find where the app keeps the login (DevTools → Application), and verify the format (raw JWT) without pasting the value
+- API login in the setup: independent of the login form, but coupled to the storage key and format → the setup checks the app accepts the token; keep one dedicated UI login test
+- `page.evaluate(fn, arg)`: the function runs in the browser; pass values as the second argument; the page must be on the right origin first
+- A new `newContext()` doesn't read the config: pass the right `baseURL` (the setup project's `request` would hit the UI host)
+- A saved state is only valid as long as its token (Toolshop: 5 minutes); an open app refreshes tokens, a saved file can't
+- Guest by default, logged in by opt-in: don't test everything twice; duplicate only where guest and customer behave differently
+- One shared account = shared data (cart, profile) → random collisions across parallel workers; fresh users for tests that change data
+- Strict mode: a locator must match exactly one element; `getByLabel` matches part of the label; password inputs have no ARIA role
+- Fixtures that wait for a page make the same check in the test redundant: test something the fixture didn't prove
+- Refused access: positive check first (landed on the login page), then negative; prove the role precondition first; the real protection is the API (403)
+- An action that can lead to different pages can't return one fixed type (`login()` assumes success)
+- `--reporter=list` replaces the HTML reporter; `--reporter=list,html` gives both
+- When the editor and the command line disagree, the command line is the source of truth (stale ESLint server after installing a package)
+
+### Incidents
+
+- **Setup timeout:** `page.goto: Timeout 15000ms` on `/auth/login`; the trace showed the document request itself canceled with no response → environment (demo site briefly down), confirmed with `--repeat-each=3` (3/3 passed); no code change
+- **Stale storage state:** the account test landed on the login page; the state file was 30 minutes old (the setup hadn't run: test started from the VS Code panel), and its token had expired after 5 minutes → run with the setup as a dependency
+
+### Findings (Toolshop)
+
+- Guest pages call `/users/me` → two 401s plus an app log of the 401 body: one root cause, three console errors
+- A logged-in customer opening an admin page is sent to the login page (UX: a "not allowed" message would be clearer)
+
+### Review findings
+
+- Paths without a leading slash again (`'auth/login'`)
+- `getByLabel('Password')` matched two elements; labels written with the required `*`
+- Saved the state before anything was put into the browser (wrong line order after a refactor)
+- Naming: `accountHeader` for a heading, `waitUntilLoads`, `sighInLink`, `access_token` as a variable name
+- `.env.example` with placeholder values instead of empty ones
+- Refused-access test could pass for the wrong reason (no logged-in precondition)
+
+### Scores
+
+- Warm-up: 17.5/25 (raw response 4 · fixture lifecycle 4.5 · status predictions 5 · credentials 4 · idempotency 0)
+- Exploration 1.1: 5/5 · Exploration 3.1: complete
+- Interview drill: 14.5/25 (avoid UI login 3 · UI vs API login 4 · stale-state incident 0 · refused access 4 · shared account 3.5) · bonus idempotency 4/5
+
+### Retrospective
+
+- Proposed the `LoginPage` refactor myself; step-by-step micro-tasks keep working
+- Incidents are forgotten within a day → write the 4-line story right away
+- Plan shortened to 25 days (capstone removed)
