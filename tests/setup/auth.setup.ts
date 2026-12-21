@@ -1,22 +1,21 @@
-import { expect, test as setup } from '@playwright/test';
-import { getCredentials } from '../../src/toolshop/api/credentials.js';
-import { CUSTOMER_STATE } from '../../src/toolshop/auth-state.js';
-import { TOOLSHOP_API_URL } from '../../src/toolshop/urls.js';
-import { AuthApi } from '../../src/toolshop/api/auth-api.js';
-import type { LoginResponse } from '../../src/toolshop/api/types.js';
+import { test as setup } from '@playwright/test';
+import { ADMIN_STATE, CUSTOMER_STATE, storeToken } from '../../src/toolshop/auth-state.js';
 import { AccountPage } from '../../src/toolshop/account-page.js';
+import { getToken } from '../../src/toolshop/api/get-token.js';
+import { AdminDashboardPage } from '../../src/toolshop/admin-dashboard-page.js';
 
 setup('log in as a customer', async ({ page, playwright }) => {
-  const { email, password } = getCredentials();
-  const apiContext = await playwright.request.newContext({ baseURL: TOOLSHOP_API_URL });
-  const authApi = new AuthApi(apiContext);
-  const response = await authApi.login(email, password);
-  expect(response.status(), 'login through the API').toBe(200);
-  const { access_token } = (await response.json()) as LoginResponse;
-  await apiContext.dispose();
-  await page.goto('/');
-  await page.evaluate((token) => localStorage.setItem('auth-token', token), access_token);
+  const token = await getToken(playwright.request, 'customer');
+  await storeToken(page, token);
   const accountPage = new AccountPage(page);
   await accountPage.goto();
   await page.context().storageState({ path: CUSTOMER_STATE });
+});
+
+setup('log in as an admin', async ({ page, playwright }) => {
+  const token = await getToken(playwright.request, 'admin');
+  await storeToken(page, token);
+  const adminDashboardPage = new AdminDashboardPage(page);
+  await adminDashboardPage.goto();
+  await page.context().storageState({ path: ADMIN_STATE });
 });
